@@ -1,5 +1,7 @@
 # Arbitra
 
+[![CI](https://github.com/Nabil-777/arbitra/actions/workflows/ci.yml/badge.svg)](https://github.com/Nabil-777/arbitra/actions/workflows/ci.yml)
+
 **Explainable claim decisions for any insurer.** Arbitra turns an auto claim (photos, repair
 estimate, declaration) into a decision draft — *covered / not covered / human review / fraud
 review* — where every conclusion cites the evidence and the insurer's own contract clause behind it.
@@ -75,10 +77,12 @@ docker compose exec api python -m arbitra_api.cli create-tenant --name "Nord Ass
 | `PUT /v1/policies` | `policies:write` | Bulk upsert insured policies; coverage labels validated against the pack |
 | `POST /v1/claims` | `claims:write` | Multipart claim JSON + files → `202`, decided asynchronously. Supports `Idempotency-Key` |
 | `GET /v1/claims?route=fraud_review` | `claims:read` | Review queues, paginated |
-| `GET /v1/claims/{id}` · `/evidence` · `/letter` | `claims:read` | Decision, full EvidenceStore + trace, draft letter |
-| `POST /v1/claims/{id}/review` | `reviews:write` | A human's final decision, audited |
-| `DELETE /v1/claims/{id}` | `claims:write` | Erasure of claim, files and photo fingerprints |
-| `GET /v1/pack` · `/v1/me` | any | Tenant's rules and key scopes |
+| `GET /v1/claims/{id}` · `/evidence` · `/letter` · `/files/{file_id}/overlay` | `claims:read` | Decision, full EvidenceStore + trace, draft letter, YOLO segmentation overlay |
+| `POST /v1/claims/{id}/review` | `reviews:write` | A human's final decision, audited & dispatched via webhooks |
+| `DELETE /v1/claims/{id}` | `claims:write` | Erasure of claim, files and photo fingerprints (Loi 09-08 / CNDP) |
+| `GET /v1/analytics` · `/v1/audit` · `/v1/policies` | `claims:read` | Operational KPIs, VehiDE model metrics, regulatory pack, audit trail |
+| `GET/POST/DELETE /v1/keys` · `/v1/webhooks` | `policies:write` | Self-serve API key management & HMAC-SHA256 signed webhooks |
+| `GET /v1/pack` · `/v1/me` | any | Tenant's rules, Moroccan regulatory layer, and key scopes |
 
 Built-in safeguards: hashed API keys with scopes and revocation; foreign claim ids answer
 `404`; uploads renamed on disk, type/size/count limits; reused photos detected by perceptual
@@ -93,9 +97,11 @@ colors as harmonized M3 custom colors, the M3 type scale in Roboto Flex, navigat
 navigation bar on mobile), segmented buttons, chips, outlined fields and state layers. Contract
 clauses are set in Source Serif so they read like the document they quote.
 
+- **4 languages with native RTL**: French (`FR`), English (`EN`), Arabic (`العربية`), and Moroccan Darija (`الدارجة`), synchronized seamlessly between the portal and the custom Material Design 3 Keycloak login theme.
+- **Live claim submission & YOLO photo inspector**: handlers can submit claims with drag-and-drop photos/estimates directly in `/claims/new`, inspect damage photos with YOLO detection overlays, monitor KPIs and VehiDE model benchmarks in `/dashboard`, and manage API keys, HMAC webhooks, and audit trails in `/admin`.
 - **Every claim one click from its proof**: the citations behind a proposal are chips that jump
   to the photo, estimate line or contract clause they refer to.
-- **Keycloak SSO** (OIDC code flow + PKCE via Auth.js). The API accepts the user's access token,
+- **Keycloak SSO** (OIDC code flow + PKCE via Auth.js) with a custom Material Design 3 login theme (`infra/keycloak/themes/arbitra`). The API accepts the user's access token,
   maps realm roles to scopes (`arbitra-viewer`, `arbitra-reviewer`, `arbitra-admin`) and the
   `tenant_id` claim to the insurer. Tokens stay server-side; photos are streamed through the
   portal server.
@@ -109,7 +115,7 @@ cd portal && cp .env.example .env.local            # then set AUTH_SECRET
 npm install && npm run build && npm start          # http://localhost:3000
 ```
 
-Dev users (fictional): `reviewer.nord`, `viewer.nord` (password `nord-dev-2026`), `reviewer.sud`
+Dev users (fictional): `admin.nord`, `reviewer.nord`, `viewer.nord` (password `nord-dev-2026`), `admin.sud`, `reviewer.sud`
 (`sud-dev-2026`, tenant `22222222-2222-4222-8222-222222222222`). `backend/scripts/seed_demo.py`
 fills both insurers with representative claims.
 
@@ -117,11 +123,10 @@ fills both insurers with representative claims.
 
 - [x] Insurer-agnostic engine, policy packs, multi-currency
 - [x] SaaS API: tenants, scoped API keys, PostgreSQL, async processing, audit, erasure, HMAC-SHA256 webhooks
-- [x] Production storage & schema tooling: Alembic migrations (`backend/migrations/`), S3/MinIO storage adapter, GitHub Actions CI
+- [x] Distributed queue worker (`arbitra_api.worker` + Redis profile), S3/MinIO storage adapter, Alembic migrations, GitHub Actions CI
 - [x] Reviewer portal (Next.js, Material Design 3) with custom M3 Keycloak SSO theme, FR/EN/AR/Darija RTL, live claim submission, YOLO photo inspector, and Admin Console
 - [x] Moroccan regulatory layer (`packs/regulatory/ma.yaml`: Loi 17-99 / ACAPS & Loi 09-08 / CNDP)
 - [x] Analytics & evaluation dashboard (`/dashboard`: automation/agreement KPIs, step latencies, VehiDE model metrics)
-- [ ] Dedicated distributed queue worker (Redis/Celery) replacing in-process FastAPI background tasks
 
 ## Data & models
 
