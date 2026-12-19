@@ -39,6 +39,9 @@ class Settings:
     s3_region: str | None = field(default_factory=lambda: os.getenv("ARBITRA_S3_REGION") or None)
     s3_prefix: str = field(default_factory=lambda: os.getenv("ARBITRA_S3_PREFIX", "claims"))
     allow_local_webhooks: bool = field(default_factory=lambda: os.getenv("ARBITRA_ALLOW_LOCAL_WEBHOOKS") == "1")
+    # Optional Redis queue for distributed worker mode (falls back to FastAPI BackgroundTasks).
+    redis_url: str | None = field(default_factory=lambda: os.getenv("ARBITRA_REDIS_URL") or None)
+    redis_queue_key: str = field(default_factory=lambda: os.getenv("ARBITRA_REDIS_QUEUE_KEY", "arbitra:claims:queue"))
 
 
 def get_settings() -> Settings:

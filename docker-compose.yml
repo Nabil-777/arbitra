@@ -39,6 +39,28 @@ services:
       - "./infra/keycloak/themes/arbitra:/opt/keycloak/themes/arbitra:ro"
     ports: ["8080:8080"]
 
+  # Optional distributed queue worker: `docker compose --profile worker up -d`
+  redis:
+    image: redis:7-alpine
+    profiles: ["worker"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  worker:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    profiles: ["worker"]
+    command: ["python", "-m", "arbitra_api.worker"]
+    environment:
+      ARBITRA_DATABASE_URL: postgresql+psycopg://arbitra:${POSTGRES_PASSWORD:-arbitra-dev-only}@db:5432/arbitra
+      ARBITRA_REDIS_URL: redis://redis:6379/0
+      ARBITRA_VISION: ${ARBITRA_VISION:-heuristic}
+    volumes: [storage:/data/storage]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
 volumes:
   pgdata:
   storage:

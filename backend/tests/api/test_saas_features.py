@@ -6,8 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
+from arbitra_api.queue import RedisQueue
 from arbitra_api.storage import S3Storage
 from arbitra_api.webhooks import sign_payload, validate_webhook_url
+from arbitra_api.worker import run_once
 from tests.conftest import estimate_lines
 
 
@@ -137,3 +139,25 @@ def test_s3_storage_adapter_with_fake_client(tmp_path: Path):
     assert uploaded == [("arbitra-bucket", f"claims/{tid}/{cid}/{saved.stored_name}")]
     store.delete_claim(tid, cid)
     assert deleted and deleted[0][0]["Key"] == f"claims/{tid}/{cid}/{saved.stored_name}"
+
+
+def test_redis_queue_and_worker_run_once():
+    items: list[str] = []
+
+    class FakeRedis:
+        def rpush(self, _key: str, val: str) -> None:
+            items.append(val)
+
+        def blpop(self, _key: str, timeout: int = 5):
+            return ("q", items.pop(0)) if items else None
+
+        def llen(self, _key: str) -> int:
+            return len(items)
+
+    q = RedisQueue("redis://fake", queue_key="arbitra:test", client=FakeRedis())
+    processed: list[str] = []
+    q.enqueue("claim-123")
+    assert q.length() == 1
+    got = run_once(q, processed.append, timeout=1)  # type: ignore[arg-type]
+    assert got == "claim-123" and processed == ["claim-123"] and q.length() == 0
+    assert run_once(q, processed.append, timeout=1) is None  # type: ignore[arg-type]

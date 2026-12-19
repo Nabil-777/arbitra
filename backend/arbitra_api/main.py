@@ -16,6 +16,7 @@ from arbitra_api.config import Settings, get_settings
 from arbitra_api.db import Base, make_engine, make_session_factory
 from arbitra_api.oidc import OidcVerifier
 from arbitra_api.processing import Processor, recover_interrupted_claims
+from arbitra_api.queue import ClaimQueue, InProcessQueue, RedisQueue
 from arbitra_api.routers import claims, tenant
 from arbitra_api.storage import LocalStorage, S3Storage, Storage
 
@@ -67,13 +68,20 @@ def create_app(
     app.state.session_factory = session_factory
     app.state.packs = loaded_packs
     app.state.storage = storage
-    app.state.processor = Processor(
+    processor = Processor(
         session_factory,
         loaded_packs,
         storage,
         pipeline_options,
         allow_local_webhooks=settings.allow_local_webhooks,
     )
+    queue: ClaimQueue = (
+        RedisQueue(settings.redis_url, queue_key=settings.redis_queue_key)
+        if settings.redis_url
+        else InProcessQueue(processor)
+    )
+    app.state.processor = processor
+    app.state.queue = queue
     app.state.oidc = oidc or (
         OidcVerifier(settings.oidc_issuer, settings.oidc_audience, settings.oidc_jwks_url)
         if settings.oidc_issuer

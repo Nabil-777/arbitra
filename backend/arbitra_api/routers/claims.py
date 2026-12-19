@@ -196,7 +196,7 @@ def submit_claim(
     _audit(session, principal, "claim.submitted", record.id, files=len(stored_names))
     session.commit()
 
-    background.add_task(request.app.state.processor, record.id)
+    request.app.state.queue.enqueue(record.id, background)
     response.headers["Location"] = f"/v1/claims/{record.id}"
     return _detail(record)
 
@@ -409,7 +409,7 @@ def reprocess_claim(
     claim.status = "queued"
     _audit(session, principal, "claim.reprocess", claim.id)
     session.commit()
-    background.add_task(request.app.state.processor, claim.id)
+    request.app.state.queue.enqueue(claim.id, background)
     return _detail(claim)
 
 
