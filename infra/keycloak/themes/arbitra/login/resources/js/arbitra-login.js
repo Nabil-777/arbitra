@@ -29,7 +29,9 @@
       sun.style.display = isDark ? "block" : "none";
       moon.style.display = isDark ? "none" : "block";
     }
-    btn.setAttribute("aria-label", isDark ? "Thème clair" : "Thème sombre");
+    var lightLbl = btn.getAttribute("data-label-light") || "Light theme";
+    var darkLbl = btn.getAttribute("data-label-dark") || "Dark theme";
+    btn.setAttribute("aria-label", isDark ? lightLbl : darkLbl);
   }
 
   // Sync theme immediately from cookie or localStorage
