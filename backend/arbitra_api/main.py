@@ -15,7 +15,7 @@ from arbitra.pipeline import PipelineOptions
 from arbitra_api.config import Settings, get_settings
 from arbitra_api.db import Base, make_engine, make_session_factory
 from arbitra_api.oidc import OidcVerifier
-from arbitra_api.processing import Processor
+from arbitra_api.processing import Processor, recover_interrupted_claims
 from arbitra_api.routers import claims, tenant
 from arbitra_api.storage import LocalStorage
 
@@ -39,6 +39,9 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        recovered = recover_interrupted_claims(session_factory)
+        if recovered:
+            log.warning("recovered %d claim(s) interrupted during previous shutdown", recovered)
         log.info("loaded %d policy pack(s): %s", len(loaded_packs), ", ".join(sorted(loaded_packs)))
         yield
         engine.dispose()

@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from arbitra_api.db import ApiKey, AuditEvent, utcnow
+from arbitra_api.db import ApiKey, AuditEvent, Claim, utcnow
+from arbitra_api.main import create_app
+from fastapi.testclient import TestClient
 from tests.conftest import estimate_lines
 
 # ---- auth ----------------------------------------------------------------------------
@@ -128,6 +130,14 @@ def test_rejects_disallowed_file_type_and_cleans_up(client, nord_t, submit, sett
     assert not tenant_dir.exists() or not any(tenant_dir.iterdir())
 
 
+def test_rejects_spoofed_magic_bytes_and_cleans_up(client, nord_t, submit, settings):
+    r = submit(nord_t, extra_files=[("fake.jpg", b"not actually a jpeg image")])
+    assert r.status_code == 400
+    assert client.get("/v1/claims", headers=nord_t.headers).json()["total"] == 0
+    tenant_dir = settings.storage_dir / nord_t.id
+    assert not tenant_dir.exists() or not any(tenant_dir.iterdir())
+
+
 def test_rejects_oversized_file(nord_t, submit, settings):
     big = b"%PDF-1.4\n" + b"0" * (settings.max_file_bytes + 1)
     assert submit(nord_t, extra_files=[("huge.pdf", big)]).status_code == 413
@@ -227,6 +237,24 @@ def test_failed_claim_is_recorded_and_can_be_reprocessed(app, client, nord_t, su
     assert r.status_code == 202
     got = client.get(f"/v1/claims/{claim['id']}", headers=nord_t.headers).json()
     assert got["status"] == "decided"
+
+
+def test_startup_recovers_interrupted_processing_claims(app, client, nord_t, submit, settings):
+    claim = submit(nord_t, ref="STUCK-1").json()
+    with app.state.session_factory() as s:
+        row = s.get(Claim, claim["id"])
+        row.status = "processing"
+        s.commit()
+
+    # Simulating a restart recovers stuck processing claims so they can be reprocessed.
+    restarted = create_app(settings)
+    with TestClient(restarted) as c2:
+        got = c2.get(f"/v1/claims/{claim['id']}", headers=nord_t.headers).json()
+        assert got["status"] == "failed" and "restart" in (got["error"] or "").lower()
+        r = c2.post(f"/v1/claims/{claim['id']}/reprocess", headers=nord_t.headers)
+        assert r.status_code == 202
+        decided = c2.get(f"/v1/claims/{claim['id']}", headers=nord_t.headers).json()
+        assert decided["status"] == "decided"
 
 
 # ---- policies ------------------------------------------------------------------------

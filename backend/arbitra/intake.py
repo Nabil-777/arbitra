@@ -106,6 +106,9 @@ def _validate_file_bytes(path: Path, kind: AttachmentKind) -> tuple[str | None, 
     if ext == ".svg":
         try:
             text = data.decode("utf-8")
+            upper = text.upper()
+            if "<!DOCTYPE" in upper or "<!ENTITY" in upper:
+                return "image/svg+xml", ErrorState.INVALID_INPUT
             root = ET.fromstring(text)
             if "svg" not in root.tag.lower():
                 return "application/xml", ErrorState.INVALID_INPUT

@@ -10,7 +10,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from arbitra.packs.models import PolicyPack
@@ -44,6 +44,27 @@ def _known_phashes(session: Session, tenant_id: str, exclude_claim: str) -> dict
         )
     )
     return {phash: ref for phash, ref in rows}
+
+
+def recover_interrupted_claims(session_factory: sessionmaker) -> int:
+    """Mark claims left in ``processing`` after an unclean shutdown as ``failed`` so they can be reprocessed."""
+    with session_factory() as session:
+        stuck = list(session.scalars(select(Claim).where(Claim.status == "processing")))
+        if not stuck:
+            return 0
+        for claim in stuck:
+            claim.status = "failed"
+            claim.error = "Interrupted during server restart; ready to reprocess."
+            session.add(
+                AuditEvent(
+                    tenant_id=claim.tenant_id,
+                    actor="system",
+                    action="claim.interrupted",
+                    claim_id=claim.id,
+                )
+            )
+        session.commit()
+        return len(stuck)
 
 
 def process_claim(proc: Processor, claim_id: str) -> None:
@@ -94,6 +115,7 @@ def process_claim(proc: Processor, claim_id: str) -> None:
         claim.error = None
         claim.decided_at = utcnow()
 
+        session.execute(delete(ImageFingerprint).where(ImageFingerprint.claim_id == claim.id))
         seen: set[str] = set()
         for ev in result.evidence_store.evidences:
             phash = ev.attributes.get("phash")
