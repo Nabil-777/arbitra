@@ -1,0 +1,32 @@
+"""Runtime settings, read once from the environment (12-factor)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+_BACKEND = Path(__file__).resolve().parent.parent
+
+
+def _env_int(name: str, default: int) -> int:
+    raw = os.getenv(name)
+    return int(raw) if raw else default
+
+
+@dataclass(frozen=True)
+class Settings:
+    database_url: str = field(default_factory=lambda: os.getenv("ARBITRA_DATABASE_URL", "sqlite:///./arbitra.db"))
+    storage_dir: Path = field(
+        default_factory=lambda: Path(os.getenv("ARBITRA_STORAGE_DIR", str(_BACKEND / "var" / "storage")))
+    )
+    packs_dir: Path = field(
+        default_factory=lambda: Path(os.getenv("ARBITRA_PACKS_DIR", str(_BACKEND.parent / "packs" / "insurers")))
+    )
+    max_files_per_claim: int = field(default_factory=lambda: _env_int("ARBITRA_MAX_FILES", 10))
+    max_file_bytes: int = field(default_factory=lambda: _env_int("ARBITRA_MAX_FILE_BYTES", 15 * 1024 * 1024))
+    max_page_size: int = 100
+
+
+def get_settings() -> Settings:
+    return Settings()

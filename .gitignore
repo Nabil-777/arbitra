@@ -8,3 +8,5 @@ __pycache__/
 datasets/
 *.zip
 runs/
+backend/var/
+*.db

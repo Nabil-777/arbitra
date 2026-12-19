@@ -47,10 +47,37 @@ Two **fictional** insurers live in `packs/insurers/` (`demo-nord`, `demo-sud`); 
 different clause numbering, exclusions, deductibles and thresholds, and the tests run the same
 claims through both.
 
+## SaaS API
+
+Multi-tenant REST API (FastAPI + SQLAlchemy, PostgreSQL in production). Each tenant is an
+insurer bound to its policy pack; every query is scoped to the caller's tenant.
+
+```bash
+docker compose up -d --build
+docker compose exec api python -m arbitra_api.cli create-tenant --name "Nord Assurances" --pack demo-nord
+# -> prints an API key once (only its SHA-256 is stored)
+```
+
+| Endpoint | Scope | Purpose |
+|---|---|---|
+| `PUT /v1/policies` | `policies:write` | Bulk upsert insured policies; coverage labels validated against the pack |
+| `POST /v1/claims` | `claims:write` | Multipart claim JSON + files → `202`, decided asynchronously. Supports `Idempotency-Key` |
+| `GET /v1/claims?route=fraud_review` | `claims:read` | Review queues, paginated |
+| `GET /v1/claims/{id}` · `/evidence` · `/letter` | `claims:read` | Decision, full EvidenceStore + trace, draft letter |
+| `POST /v1/claims/{id}/review` | `reviews:write` | A human's final decision, audited |
+| `DELETE /v1/claims/{id}` | `claims:write` | Erasure of claim, files and photo fingerprints |
+| `GET /v1/pack` · `/v1/me` | any | Tenant's rules and key scopes |
+
+Built-in safeguards: hashed API keys with scopes and revocation; foreign claim ids answer
+`404`; uploads renamed on disk, type/size/count limits; reused photos detected by perceptual
+hash **within a tenant only**; append-only audit trail; failed claims are kept and can be
+reprocessed. Interactive docs at `/docs`.
+
 ## Roadmap
 
 - [x] Insurer-agnostic engine, policy packs, multi-currency
-- [ ] SaaS API: tenants, API keys, claim storage (PostgreSQL), async processing
+- [x] SaaS API: tenants, scoped API keys, PostgreSQL, async processing, audit, erasure
+- [ ] Queue worker (replace in-process background tasks), S3 storage, DB migrations (Alembic)
 - [ ] Reviewer portal (Next.js) with Keycloak SSO / RBAC per insurer
 - [ ] Moroccan regulatory layer (Loi 17-99, Loi 09-08 / CNDP) — rules sourced from official texts
 - [ ] Evaluation dashboard: precision/recall on a labelled benchmark
