@@ -87,7 +87,7 @@ a { color: var(--md-sys-color-primary); }
 .claims-table tbody tr:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover) * 100%), transparent); }
 /* The whole row opens the claim; the link stays the single focus target. */
 .claims-table tbody tr { position: relative; }
-.claims-table__link { color: var(--md-sys-color-on-surface); text-decoration: none; }
+.claims-table__link { color: var(--md-sys-color-on-surface); text-decoration: none; white-space: nowrap; }
 .claims-table__link::after { content: ""; position: absolute; inset: 0; }
 .claims-table__link:focus-visible { outline: none; }
 .claims-table tbody tr:has(.claims-table__link:focus-visible) { outline: 3px solid var(--md-sys-color-secondary); outline-offset: -3px; }
