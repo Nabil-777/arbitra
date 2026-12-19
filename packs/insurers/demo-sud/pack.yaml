@@ -1,0 +1,41 @@
+# Second fictional insurer: different numbering, header style, exclusions and thresholds.
+insurer:
+  id: demo-sud
+  name: "Sud Mutuelle (démo fictive)"
+  country: MA
+  currency: MAD
+  language: fr
+regulatory: ma
+
+contract:
+  file: police-auto.md
+  clause_pattern: '^###\s+Art\.\s*([0-9]+(?:\.[0-9]+)*)\s*:\s*(.+)$'
+  clause_id_prefix: "Art. "
+
+coverage_labels:
+  "Tous risques": collision_damage
+  "RC": third_party_liability
+  "Vol": theft
+  "Glaces": glass
+
+clauses:
+  coverage_grant: "Art. 3.1"
+  deductible: "Art. 3.4"
+  evidence_required: "Art. 5.2"
+  fraud_investigation: "Art. 6.1"
+
+exclusions:
+  mechanical_failure: "Art. 4.1"
+  weather: "Art. 4.2"
+
+required_documents:
+  collision: [damage_image, repair_estimate_document]
+  theft: [police_report_document]
+
+thresholds:
+  fraud_review: 0.50
+  ambiguity: 0.30
+  severity_moderate: 10000
+  severity_severe: 50000
+
+policies_file: policies.json

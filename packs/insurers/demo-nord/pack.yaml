@@ -1,0 +1,44 @@
+# Fictional insurer used for demos and tests. Not a real company, not a real contract.
+insurer:
+  id: demo-nord
+  name: "Nord Assurances (démo fictive)"
+  country: MA
+  currency: MAD
+  language: fr
+regulatory: ma
+
+contract:
+  file: conditions-generales.md
+  clause_pattern: '^##\s+Article\s+([0-9]+)\s*[-–:]\s*(.+)$'
+  clause_id_prefix: "Art. "
+
+coverage_labels:
+  "Dommages collision": collision_damage
+  "Tierce collision": collision_damage
+  "Responsabilité civile": third_party_liability
+  "Vol et incendie": theft
+  "Bris de glaces": glass
+  "Événements climatiques": weather
+
+clauses:
+  coverage_grant: "Art. 2"
+  policy_period: "Art. 3"
+  deductible: "Art. 5"
+  evidence_required: "Art. 7"
+  fraud_investigation: "Art. 9"
+
+exclusions:
+  mechanical_failure: "Art. 4"
+
+required_documents:
+  collision: [damage_image, repair_estimate_document]
+  glass: [damage_image]
+  theft: [police_report_document]
+
+thresholds:
+  fraud_review: 0.55
+  ambiguity: 0.35
+  severity_moderate: 13000
+  severity_severe: 65000
+
+policies_file: policies.json

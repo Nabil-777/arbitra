@@ -1,0 +1,8 @@
+[
+  {"policy_id": "NORD-AUTO-001", "product": "auto-tous-risques", "effective_from": "2026-01-01", "effective_to": "2026-12-31",
+   "coverage": ["Responsabilité civile", "Dommages collision", "Bris de glaces"], "deductible": 3000},
+  {"policy_id": "NORD-AUTO-002", "product": "auto-tiers", "effective_from": "2026-01-01", "effective_to": "2026-12-31",
+   "coverage": ["Responsabilité civile"], "deductible": 0},
+  {"policy_id": "NORD-AUTO-003", "product": "auto-tous-risques", "effective_from": "2025-01-01", "effective_to": "2025-12-31",
+   "coverage": ["Responsabilité civile", "Dommages collision"], "deductible": 2000}
+]

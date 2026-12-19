@@ -1,0 +1,4 @@
+[
+  {"policy_id": "SUD-2026-0042", "product": "tous-risques", "effective_from": "2026-03-01", "effective_to": "2027-02-28",
+   "coverage": ["RC", "Tous risques", "Glaces"], "deductible": 1500}
+]

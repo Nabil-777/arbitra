@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.egg-info/
+# raw datasets never go to git
+datasets/
+*.zip
+runs/
