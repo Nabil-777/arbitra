@@ -17,7 +17,7 @@ from arbitra_api.security import ALL_SCOPES, Scope
 
 ROLE_SCOPES: dict[str, set[str]] = {
     "arbitra-viewer": {Scope.CLAIMS_READ.value},
-    "arbitra-reviewer": {Scope.CLAIMS_READ.value, Scope.REVIEWS_WRITE.value},
+    "arbitra-reviewer": {Scope.CLAIMS_READ.value, Scope.CLAIMS_WRITE.value, Scope.REVIEWS_WRITE.value},
     "arbitra-admin": set(ALL_SCOPES),
 }
 

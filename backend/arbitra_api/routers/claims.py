@@ -23,8 +23,11 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from arbitra.agents.image_agent import render_yolo_overlay_png
+from arbitra.pipeline import VisionConfig
 from arbitra_api.db import AuditEvent, Claim, ClaimFile, ImageFingerprint, Review
 from arbitra_api.deps import get_session, require
+from arbitra_api.webhooks import dispatch_event
 from arbitra_api.schemas import (
     ClaimIn,
     ClaimOut,
@@ -273,6 +276,38 @@ def get_file(
     )
 
 
+@router.get("/{claim_id}/files/{file_id}/overlay", summary="Render YOLO segmentation overlay for an image")
+def get_file_overlay(
+    claim_id: str,
+    file_id: str,
+    request: Request,
+    principal: Principal = Depends(require(Scope.CLAIMS_READ)),
+    session: Session = Depends(get_session),
+) -> Response:
+    claim = _owned_claim(session, principal, claim_id)
+    record = next((f for f in claim.files if f.id == file_id), None)
+    if record is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "file not found")
+    path = request.app.state.storage.claim_dir(claim.tenant_id, claim.id) / record.stored_name
+    if not path.is_file():
+        raise HTTPException(status.HTTP_410_GONE, "file no longer stored")
+    if path.suffix.lower() not in _INLINE_TYPES:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "overlay only supported for raster images")
+    vision = (request.app.state.processor.options.vision if request.app.state.processor.options else None) or VisionConfig()
+    png_bytes, _ = render_yolo_overlay_png(
+        path,
+        vision.damage_weights,
+        vehicle_gate_weights_path=vision.vehicle_gate_weights,
+    )
+    if not png_bytes:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "no vision overlay available")
+    return Response(
+        content=png_bytes,
+        media_type="image/png",
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300"},
+    )
+
+
 @router.get("/{claim_id}", response_model=ClaimOut)
 def get_claim(
     claim_id: str,
@@ -310,6 +345,7 @@ def get_letter(
 def review_claim(
     claim_id: str,
     body: ReviewIn,
+    request: Request,
     principal: Principal = Depends(require(Scope.REVIEWS_WRITE)),
     session: Session = Depends(get_session),
 ) -> ClaimOut:
@@ -343,6 +379,19 @@ def review_claim(
     )
     session.commit()
     session.refresh(claim)
+    dispatch_event(
+        request.app.state.session_factory,
+        claim.tenant_id,
+        "claim.reviewed",
+        {
+            "claim_id": claim.id,
+            "external_ref": claim.external_ref,
+            "reviewer": reviewer,
+            "final_decision": body.final_decision,
+            "final_amount": body.final_amount if body.final_decision == "covered" else 0.0,
+        },
+        allow_local=request.app.state.settings.allow_local_webhooks,
+    )
     return _detail(claim)
 
 

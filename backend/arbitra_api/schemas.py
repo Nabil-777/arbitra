@@ -158,6 +158,7 @@ class PackOut(BaseModel):
     exclusions: dict[str, str]
     required_documents: dict[str, list[str]]
     thresholds: dict[str, float]
+    regulatory: dict[str, Any] | None = None
 
 
 class MeOut(BaseModel):
@@ -167,3 +168,92 @@ class MeOut(BaseModel):
     name: str
     display_name: str | None = None
     scopes: list[str]
+
+
+class PolicyOut(BaseModel):
+    policy_id: str
+    product: str
+    effective_from: str
+    effective_to: str
+    coverage: list[str]
+    deductible: float
+
+
+class AnalyticsOut(BaseModel):
+    total_claims: int
+    decided_claims: int
+    reviewed_claims: int
+    in_progress_claims: int
+    failed_claims: int
+    routes: dict[str, int]
+    decisions: dict[str, int]
+    automation_rate: float
+    fraud_flag_rate: float
+    avg_fraud_score: float | None
+    avg_duration_ms: float | None
+    total_eligible_amount: float
+    total_approved_amount: float
+    currency: str
+    human_agreement_rate: float | None
+    overrides_count: int
+    step_latencies: dict[str, float]
+    model_metrics: dict[str, Any] | None = None
+    regulatory: dict[str, Any] | None = None
+
+
+class AuditEventOut(BaseModel):
+    id: int
+    actor: str
+    action: str
+    claim_id: str | None
+    detail: dict[str, Any]
+    created_at: datetime
+
+
+class AuditPage(BaseModel):
+    items: list[AuditEventOut]
+    total: int
+    limit: int
+    offset: int
+
+
+class ApiKeyIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=100)
+    scopes: list[str] | None = None
+
+
+class ApiKeyOut(BaseModel):
+    id: str
+    name: str
+    prefix: str
+    scopes: list[str]
+    revoked_at: datetime | None
+    last_used_at: datetime | None
+    created_at: datetime
+
+
+class ApiKeyCreatedOut(ApiKeyOut):
+    token: str
+
+
+class WebhookIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    url: str = Field(min_length=8, max_length=500)
+    events: list[Literal["claim.decided", "claim.reviewed", "claim.failed"]] = Field(min_length=1)
+
+
+class WebhookOut(BaseModel):
+    id: str
+    url: str
+    events: list[str]
+    active: bool
+    last_status: int | None
+    last_triggered_at: datetime | None
+    created_at: datetime
+
+
+class WebhookCreatedOut(WebhookOut):
+    secret: str

@@ -33,5 +33,13 @@ class Settings:
     oidc_jwks_url: str | None = field(default_factory=lambda: os.getenv("ARBITRA_OIDC_JWKS_URL") or None)
 
 
+    # Optional S3 / MinIO object storage (falls back to LocalStorage when unset).
+    s3_bucket: str | None = field(default_factory=lambda: os.getenv("ARBITRA_S3_BUCKET") or None)
+    s3_endpoint_url: str | None = field(default_factory=lambda: os.getenv("ARBITRA_S3_ENDPOINT_URL") or None)
+    s3_region: str | None = field(default_factory=lambda: os.getenv("ARBITRA_S3_REGION") or None)
+    s3_prefix: str = field(default_factory=lambda: os.getenv("ARBITRA_S3_PREFIX", "claims"))
+    allow_local_webhooks: bool = field(default_factory=lambda: os.getenv("ARBITRA_ALLOW_LOCAL_WEBHOOKS") == "1")
+
+
 def get_settings() -> Settings:
     return Settings()

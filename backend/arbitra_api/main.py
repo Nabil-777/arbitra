@@ -17,7 +17,7 @@ from arbitra_api.db import Base, make_engine, make_session_factory
 from arbitra_api.oidc import OidcVerifier
 from arbitra_api.processing import Processor, recover_interrupted_claims
 from arbitra_api.routers import claims, tenant
-from arbitra_api.storage import LocalStorage
+from arbitra_api.storage import LocalStorage, S3Storage, Storage
 
 log = logging.getLogger("arbitra.api")
 
@@ -35,7 +35,18 @@ def create_app(
     Base.metadata.create_all(engine)
     session_factory = make_session_factory(engine)
     loaded_packs = packs if packs is not None else discover_packs(settings.packs_dir)
-    storage = LocalStorage(settings.storage_dir, settings.max_file_bytes)
+    storage: Storage = (
+        S3Storage(
+            settings.storage_dir,
+            settings.max_file_bytes,
+            bucket=settings.s3_bucket,
+            prefix=settings.s3_prefix,
+            endpoint_url=settings.s3_endpoint_url,
+            region_name=settings.s3_region,
+        )
+        if settings.s3_bucket
+        else LocalStorage(settings.storage_dir, settings.max_file_bytes)
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -56,7 +67,13 @@ def create_app(
     app.state.session_factory = session_factory
     app.state.packs = loaded_packs
     app.state.storage = storage
-    app.state.processor = Processor(session_factory, loaded_packs, storage, pipeline_options)
+    app.state.processor = Processor(
+        session_factory,
+        loaded_packs,
+        storage,
+        pipeline_options,
+        allow_local_webhooks=settings.allow_local_webhooks,
+    )
     app.state.oidc = oidc or (
         OidcVerifier(settings.oidc_issuer, settings.oidc_audience, settings.oidc_jwks_url)
         if settings.oidc_issuer

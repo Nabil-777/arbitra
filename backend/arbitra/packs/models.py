@@ -194,3 +194,14 @@ def discover_packs(insurers_dir: Path) -> dict[str, PolicyPack]:
             raise ValueError(f"duplicate insurer id: {pack.insurer.id}")
         packs[pack.insurer.id] = pack
     return packs
+
+
+def load_regulatory(regulatory_id: str | None, packs_insurers_dir: Path) -> dict[str, Any] | None:
+    """Load optional regulatory YAML from ``packs/regulatory/<id>.yaml``."""
+    if not regulatory_id or not re.fullmatch(r"[a-z0-9_-]{1,32}", regulatory_id):
+        return None
+    candidate = packs_insurers_dir.parent / "regulatory" / f"{regulatory_id}.yaml"
+    if not candidate.is_file():
+        return None
+    data = yaml.safe_load(candidate.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else None

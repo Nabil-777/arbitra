@@ -214,13 +214,23 @@ def _run_yolo(path: Path, yolo_weights_path: Path | None) -> tuple[dict[str, Any
         h, w = res.orig_shape
         total_area = float(max(1, h * w))
         boxes_xyxy: list[list[float]] = []
+        detections: list[dict[str, Any]] = []
         if res.boxes is not None and len(res.boxes) > 0:
             for cls_idx, conf, xyxy in zip(
                 res.boxes.cls.tolist(), res.boxes.conf.tolist(), res.boxes.xyxy.tolist()
             ):
-                classes.append(str(names.get(int(cls_idx), int(cls_idx))))
-                confs.append(float(conf))
+                label = str(names.get(int(cls_idx), int(cls_idx)))
+                c_val = float(conf)
+                classes.append(label)
+                confs.append(c_val)
                 boxes_xyxy.append(xyxy)
+                detections.append(
+                    {
+                        "label": label,
+                        "confidence": round(c_val, 3),
+                        "bbox": [round(float(v), 1) for v in xyxy],
+                    }
+                )
         # Prefer exact non-overlapping union of segmentation masks over summing overlapping boxes
         if classes and res.masks is not None and res.masks.data is not None and len(res.masks.data) > 0:
             union_mask = (res.masks.data.detach().cpu().numpy() > 0.5).any(axis=0)
@@ -246,6 +256,7 @@ def _run_yolo(path: Path, yolo_weights_path: Path | None) -> tuple[dict[str, Any
         return {
             "damage_classes": sorted(set(classes)),
             "n_detections": len(classes),
+            "detections": detections,
             "damage_area_ratio": round(min(1.0, area_ratio), 4),
             "severity": severity.value,
             "damage_detected": bool(classes),

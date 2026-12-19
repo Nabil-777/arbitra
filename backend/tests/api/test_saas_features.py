@@ -1,0 +1,139 @@
+from __future__ import annotations
+
+import io
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from arbitra_api.storage import S3Storage
+from arbitra_api.webhooks import sign_payload, validate_webhook_url
+from tests.conftest import estimate_lines
+
+
+def test_analytics_and_regulatory_pack(client, nord_t, submit):
+    submit(nord_t, ref="AN-AUTO")
+    fraud = submit(
+        nord_t,
+        ref="AN-FRAUD",
+        estimate=estimate_lines(total="92 000,00 DH", date="2026-11-02", zone="pare-chocs arriere"),
+    ).json()
+    client.post(
+        f"/v1/claims/{fraud['id']}/review",
+        json={"reviewer": "agent.k", "final_decision": "not_covered", "comment": "Devis antérieur confirmé."},
+        headers=nord_t.headers,
+    )
+
+    r = client.get("/v1/analytics", headers=nord_t.headers)
+    assert r.status_code == 200
+    data = r.json()
+    assert data["total_claims"] == 2
+    assert data["routes"]["automatic"] == 1
+    assert data["routes"]["fraud_review"] == 1
+    assert data["reviewed_claims"] == 1
+    assert data["currency"] == "MAD"
+    assert data["avg_duration_ms"] is not None
+    assert data["regulatory"]["id"] == "ma"
+    assert any(t["code"] == "Loi 17-99" for t in data["regulatory"]["texts"])
+    assert data["model_metrics"] is None or "box_mAP50" in data["model_metrics"]
+
+    pack = client.get("/v1/pack", headers=nord_t.headers).json()
+    assert pack["regulatory"]["id"] == "ma"
+
+
+def test_list_policies_and_audit_trail(client, nord_t, sud_t, submit):
+    policies = client.get("/v1/policies", headers=nord_t.headers)
+    assert policies.status_code == 200
+    assert any(p["policy_id"] == "NORD-AUTO-001" for p in policies.json())
+
+    submit(nord_t, ref="AUD-1")
+    audit = client.get("/v1/audit", headers=nord_t.headers)
+    assert audit.status_code == 200
+    actions = [e["action"] for e in audit.json()["items"]]
+    assert "claim.submitted" in actions and "claim.decided" in actions
+
+    # Tenant isolation on audit trail
+    sud_audit = client.get("/v1/audit", headers=sud_t.headers).json()
+    assert all(e["action"] != "claim.submitted" for e in sud_audit["items"])
+
+
+def test_api_keys_management_and_isolation(client, nord_t, sud_t):
+    created = client.post(
+        "/v1/keys",
+        json={"name": "portal-integration", "scopes": ["claims:read"]},
+        headers=nord_t.headers,
+    )
+    assert created.status_code == 201
+    key_data = created.json()
+    assert key_data["token"].startswith("ak_")
+    assert key_data["scopes"] == ["claims:read"]
+
+    # New key authenticates properly
+    me = client.get("/v1/me", headers={"Authorization": f"Bearer {key_data['token']}"})
+    assert me.status_code == 200 and me.json()["name"] == "portal-integration"
+
+    # Sud cannot see or revoke Nord's key
+    assert client.delete(f"/v1/keys/{key_data['id']}", headers=sud_t.headers).status_code == 404
+
+    # Nord lists and revokes key
+    listed = client.get("/v1/keys", headers=nord_t.headers).json()
+    assert any(k["id"] == key_data["id"] for k in listed)
+    assert client.delete(f"/v1/keys/{key_data['id']}", headers=nord_t.headers).status_code == 204
+    assert client.get("/v1/me", headers={"Authorization": f"Bearer {key_data['token']}"}).status_code == 401
+
+
+def test_webhooks_crud_ssrf_guard_and_hmac(client, nord_t, sud_t):
+    # Private/local URLs rejected by default
+    bad = client.post(
+        "/v1/webhooks",
+        json={"url": "http://127.0.0.1:9999/hook", "events": ["claim.decided"]},
+        headers=nord_t.headers,
+    )
+    assert bad.status_code == 422
+
+    ok = client.post(
+        "/v1/webhooks",
+        json={"url": "https://hooks.insurer.example/arbitra", "events": ["claim.decided", "claim.reviewed"]},
+        headers=nord_t.headers,
+    )
+    assert ok.status_code == 201
+    hook = ok.json()
+    assert hook["secret"].startswith("whsec_")
+    assert set(hook["events"]) == {"claim.decided", "claim.reviewed"}
+
+    # Listing does not expose secret
+    listed = client.get("/v1/webhooks", headers=nord_t.headers).json()
+    assert len(listed) == 1 and "secret" not in listed[0]
+
+    # Tenant isolation
+    assert client.delete(f"/v1/webhooks/{hook['id']}", headers=sud_t.headers).status_code == 404
+    assert client.delete(f"/v1/webhooks/{hook['id']}", headers=nord_t.headers).status_code == 204
+
+    # HMAC signature helper & URL guard
+    sig = sign_payload("whsec_test", "1700000000", b'{"ok":true}')
+    assert sig.startswith("sha256=") and len(sig) == 7 + 64
+    with pytest.raises(ValueError):
+        validate_webhook_url("http://169.254.169.254/latest/meta-data")
+
+
+def test_s3_storage_adapter_with_fake_client(tmp_path: Path):
+    uploaded: list[tuple[str, str]] = []
+    deleted: list[list[dict[str, str]]] = []
+
+    class FakeS3:
+        def upload_file(self, filename: str, bucket: str, key: str) -> None:
+            uploaded.append((bucket, key))
+
+        def list_objects_v2(self, Bucket: str, Prefix: str) -> dict:
+            return {"Contents": [{"Key": k} for b, k in uploaded if b == Bucket and k.startswith(Prefix)]}
+
+        def delete_objects(self, Bucket: str, Delete: dict) -> None:
+            deleted.append(Delete["Objects"])
+
+    store = S3Storage(tmp_path, max_bytes=1024 * 1024, bucket="arbitra-bucket", client=FakeS3())
+    tid = "11111111-1111-4111-8111-111111111111"
+    cid = "22222222-2222-4222-8222-222222222222"
+    saved = store.save(tid, cid, 1, "estimate.pdf", io.BytesIO(b"%PDF-1.4 sample"))
+    assert uploaded == [("arbitra-bucket", f"claims/{tid}/{cid}/{saved.stored_name}")]
+    store.delete_claim(tid, cid)
+    assert deleted and deleted[0][0]["Key"] == f"claims/{tid}/{cid}/{saved.stored_name}"

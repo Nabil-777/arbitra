@@ -17,6 +17,7 @@ from arbitra.packs.models import PolicyPack
 from arbitra.pipeline import PipelineOptions, run_claim
 from arbitra_api.db import AuditEvent, Claim, ImageFingerprint, Policy, Tenant, utcnow
 from arbitra_api.storage import Storage
+from arbitra_api.webhooks import dispatch_event
 
 log = logging.getLogger("arbitra.processing")
 
@@ -27,6 +28,7 @@ class Processor:
     packs: dict[str, PolicyPack]
     storage: Storage
     options: PipelineOptions | None = None
+    allow_local_webhooks: bool = False
 
     def __call__(self, claim_id: str) -> None:
         process_claim(self, claim_id)
@@ -105,6 +107,13 @@ def process_claim(proc: Processor, claim_id: str) -> None:
             claim.error = f"{type(exc).__name__}: {exc}"[:2000]
             session.add(AuditEvent(tenant_id=claim.tenant_id, actor="system", action="claim.failed", claim_id=claim.id))
             session.commit()
+            dispatch_event(
+                proc.session_factory,
+                claim.tenant_id,
+                "claim.failed",
+                {"claim_id": claim.id, "external_ref": claim.external_ref, "error": claim.error},
+                allow_local=proc.allow_local_webhooks,
+            )
             return
 
         d = result.decision
@@ -136,3 +145,18 @@ def process_claim(proc: Processor, claim_id: str) -> None:
             )
         )
         session.commit()
+        dispatch_event(
+            proc.session_factory,
+            claim.tenant_id,
+            "claim.decided",
+            {
+                "claim_id": claim.id,
+                "external_ref": claim.external_ref,
+                "decision": d.decision,
+                "route": d.route,
+                "fraud_score": d.fraud_score,
+                "eligible_amount": d.eligible_amount,
+                "currency": d.currency,
+            },
+            allow_local=proc.allow_local_webhooks,
+        )

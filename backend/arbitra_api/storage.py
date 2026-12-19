@@ -7,7 +7,7 @@ import re
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
-from typing import BinaryIO, Protocol
+from typing import Any, BinaryIO, Protocol
 
 import filetype
 
@@ -120,3 +120,50 @@ class LocalStorage:
 
     def delete_claim(self, tenant_id: str, claim_id: str) -> None:
         shutil.rmtree(self.claim_dir(tenant_id, claim_id), ignore_errors=True)
+
+
+class S3Storage(LocalStorage):
+    """Durable S3 / MinIO storage with local working cache for modal agents.
+
+    Files are validated and saved locally first, then mirrored to ``s3://<bucket>/<prefix>/<tenant>/<claim>/<file>``.
+    Requires ``pip install -e ".[s3]"`` (boto3).
+    """
+
+    def __init__(
+        self,
+        cache_root: Path,
+        max_bytes: int,
+        *,
+        bucket: str,
+        prefix: str = "claims",
+        endpoint_url: str | None = None,
+        region_name: str | None = None,
+        client: Any | None = None,
+    ) -> None:
+        super().__init__(cache_root, max_bytes)
+        self.bucket = bucket
+        self.prefix = prefix.strip("/")
+        if client is not None:
+            self._s3 = client
+        else:
+            import boto3  # type: ignore[import-not-found]
+
+            self._s3 = boto3.client("s3", endpoint_url=endpoint_url, region_name=region_name)
+
+    def _key(self, tenant_id: str, claim_id: str, filename: str) -> str:
+        prefix = f"{self.prefix}/" if self.prefix else ""
+        return f"{prefix}{tenant_id}/{claim_id}/{filename}"
+
+    def save(self, tenant_id: str, claim_id: str, index: int, name: str, stream: BinaryIO) -> StoredFile:
+        stored = super().save(tenant_id, claim_id, index, name, stream)
+        local_path = self.claim_dir(tenant_id, claim_id) / stored.stored_name
+        self._s3.upload_file(str(local_path), self.bucket, self._key(tenant_id, claim_id, stored.stored_name))
+        return stored
+
+    def delete_claim(self, tenant_id: str, claim_id: str) -> None:
+        super().delete_claim(tenant_id, claim_id)
+        prefix = self._key(tenant_id, claim_id, "")
+        resp = self._s3.list_objects_v2(Bucket=self.bucket, Prefix=prefix)
+        keys = [{"Key": obj["Key"]} for obj in resp.get("Contents", [])]
+        if keys:
+            self._s3.delete_objects(Bucket=self.bucket, Delete={"Objects": keys})
