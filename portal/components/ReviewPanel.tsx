@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { submitReview, type ReviewState } from "@/app/(portal)/claims/[id]/actions";
 import { formatDateTime, formatMoney } from "@/lib/format";
+import { getMessages, type Locale } from "@/lib/i18n";
 import type { ReviewOut } from "@/lib/types";
 
 interface Props {
@@ -11,35 +12,59 @@ interface Props {
   suggestedAmount: number;
   currency: string;
   reviews: ReviewOut[];
+  locale: Locale;
 }
 
 const INITIAL: ReviewState = { ok: false, message: null };
+const MAX_COMMENT = 4000;
 
-export function ReviewPanel({ claimId, canReview, suggestedAmount, currency, reviews }: Props) {
+export function ReviewPanel({ claimId, canReview, suggestedAmount, currency, reviews, locale }: Props) {
+  const m = getMessages(locale).review;
   const [state, action, pending] = useActionState(submitReview.bind(null, claimId), INITIAL);
   const [decision, setDecision] = useState<"covered" | "not_covered" | null>(null);
-  // React resets the form fields after a successful action; reset the segmented choice with them.
+  const [amount, setAmount] = useState(suggestedAmount > 0 ? String(suggestedAmount) : "");
+  const [comment, setComment] = useState("");
+
   useEffect(() => {
-    if (state.ok) setDecision(null);
-  }, [state]);
+    if (state.ok) {
+      setDecision(null);
+      setAmount(suggestedAmount > 0 ? String(suggestedAmount) : "");
+      setComment("");
+    }
+  }, [state, suggestedAmount]);
+
+  const showResetChip =
+    decision === "covered" && suggestedAmount > 0 && amount.trim() !== String(suggestedAmount);
 
   return (
     <aside className="review md-card md-card--elevated" aria-labelledby="review-title">
-      <h2 id="review-title" className="md-title-medium">
-        Votre décision
-      </h2>
+      <div className="review__head">
+        <h2 id="review-title" className="md-title-medium review__head-title">
+          <span className="md-icon" aria-hidden>
+            gavel
+          </span>
+          {m.title}
+        </h2>
+        {reviews.length > 0 && (
+          <span className="md-label-medium queue__count">{m.decisionCount(reviews.length)}</span>
+        )}
+      </div>
 
       {reviews.length > 0 && (
-        <ol className="review__history md-list">
+        <ol className="review__history md-list" aria-label={m.historyAria}>
           {reviews.map((r) => (
             <li key={r.created_at} className="review__entry">
-              <p className="md-label-large">
-                {r.final_decision === "covered" ? "Couvert" : "Non couvert"}
-                {r.final_decision === "covered" && ` : ${formatMoney(r.final_amount, currency)}`}
-              </p>
+              <div className="review__entry-top">
+                <span className={`review__decision-pill review__decision-pill--${r.final_decision}`}>
+                  {r.final_decision === "covered" ? m.covered : m.notCovered}
+                </span>
+                {r.final_decision === "covered" && (
+                  <span className="md-title-small num">{formatMoney(r.final_amount, currency, locale)}</span>
+                )}
+              </div>
               <p className="md-body-medium">{r.comment}</p>
               <p className="md-body-small review__meta">
-                {r.reviewer}, {formatDateTime(r.created_at)}
+                {r.reviewer} · {formatDateTime(r.created_at, locale)}
               </p>
             </li>
           ))}
@@ -47,74 +72,144 @@ export function ReviewPanel({ claimId, canReview, suggestedAmount, currency, rev
       )}
 
       {!canReview ? (
-        <p className="md-body-medium review__note">Votre compte permet de consulter les dossiers, pas de les décider.</p>
+        <div className="md-banner md-banner--info md-body-medium" role="note">
+          <span className="md-icon" aria-hidden>
+            info
+          </span>
+          <span>{m.readOnly}</span>
+        </div>
       ) : (
         <form action={action} className="review__form" noValidate>
-          <div className="md-segmented" role="radiogroup" aria-label="Décision">
-            {(["covered", "not_covered"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={decision === value}
-                className="md-segmented__option md-state"
-                onClick={() => setDecision(value)}
-              >
-                {decision === value && (
-                  <span className="md-icon" aria-hidden>
-                    check
-                  </span>
-                )}
-                {value === "covered" ? "Couvert" : "Non couvert"}
-              </button>
-            ))}
+          <div>
+            <span className="md-label-medium review__section-label">{m.outcomeLabel}</span>
+            <div className="md-segmented" role="radiogroup" aria-label={m.decisionAria}>
+              {(["covered", "not_covered"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  data-tone={value}
+                  aria-checked={decision === value}
+                  className="md-segmented__option md-state"
+                  onClick={() => setDecision(value)}
+                >
+                  {decision === value && (
+                    <span className="md-icon" aria-hidden>
+                      check
+                    </span>
+                  )}
+                  {value === "covered" ? m.covered : m.notCovered}
+                </button>
+              ))}
+            </div>
+            <input type="hidden" name="final_decision" value={decision ?? ""} />
           </div>
-          <input type="hidden" name="final_decision" value={decision ?? ""} />
 
           {decision === "covered" && (
-            <label className="md-field">
-              <span className="md-body-small md-field__label">Montant à indemniser ({currency})</span>
-              <input
-                className="md-field__input"
-                name="final_amount"
-                inputMode="decimal"
-                defaultValue={suggestedAmount > 0 ? String(suggestedAmount) : ""}
-                aria-invalid={Boolean(state.fieldErrors?.final_amount)}
-                aria-describedby="amount-help"
-              />
-              <span
-                id="amount-help"
-                className={`md-body-small md-field__support${state.fieldErrors?.final_amount ? " md-field__support--error" : ""}`}
-              >
-                {state.fieldErrors?.final_amount ?? "Pré-rempli avec le montant proposé, franchise déduite."}
-              </span>
-            </label>
+            <div className="md-field">
+              <div className="md-field__control">
+                <input
+                  id="review-amount"
+                  className="md-field__input md-field__input--with-suffix"
+                  name="final_amount"
+                  inputMode="decimal"
+                  placeholder=" "
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  aria-invalid={Boolean(state.fieldErrors?.final_amount)}
+                  aria-describedby="amount-help"
+                />
+                <label htmlFor="review-amount" className="md-field__label">
+                  {m.amountLabel}
+                </label>
+                <span className="md-field__suffix" aria-hidden>
+                  {currency}
+                </span>
+              </div>
+              <div className="md-field__footer">
+                <span
+                  id="amount-help"
+                  className={`md-body-small md-field__support${state.fieldErrors?.final_amount ? " md-field__support--error" : ""}`}
+                >
+                  {state.fieldErrors?.final_amount && (
+                    <span className="md-icon" aria-hidden>
+                      error
+                    </span>
+                  )}
+                  {state.fieldErrors?.final_amount ?? m.amountHelp}
+                </span>
+              </div>
+              {showResetChip && (
+                <div className="review__amount-tools">
+                  <button
+                    type="button"
+                    className="md-chip md-chip--compact md-state"
+                    onClick={() => setAmount(String(suggestedAmount))}
+                  >
+                    {m.resetAmountChip(formatMoney(suggestedAmount, currency, locale))}
+                  </button>
+                </div>
+              )}
+            </div>
           )}
 
-          <label className="md-field">
-            <span className="md-body-small md-field__label">Motif</span>
-            <textarea
-              className="md-field__input"
-              name="comment"
-              rows={4}
-              aria-invalid={Boolean(state.fieldErrors?.comment)}
-              aria-describedby="comment-help"
-            />
-            <span
-              id="comment-help"
-              className={`md-body-small md-field__support${state.fieldErrors?.comment ? " md-field__support--error" : ""}`}
-            >
-              {state.fieldErrors?.comment ?? "Visible dans l'historique du dossier."}
-            </span>
-          </label>
+          <div className="md-field">
+            <div className="md-field__control">
+              <textarea
+                id="review-comment"
+                className="md-field__input"
+                name="comment"
+                rows={4}
+                maxLength={MAX_COMMENT}
+                placeholder=" "
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                aria-invalid={Boolean(state.fieldErrors?.comment)}
+                aria-describedby="comment-help"
+              />
+              <label htmlFor="review-comment" className="md-field__label">
+                {m.reasonLabel}
+              </label>
+            </div>
+            <div className="md-field__footer">
+              <span
+                id="comment-help"
+                className={`md-body-small md-field__support${state.fieldErrors?.comment ? " md-field__support--error" : ""}`}
+              >
+                {state.fieldErrors?.comment && (
+                  <span className="md-icon" aria-hidden>
+                    error
+                  </span>
+                )}
+                {state.fieldErrors?.comment ?? m.reasonHelp}
+              </span>
+              <span className="md-body-small md-field__counter">
+                {comment.length}/{MAX_COMMENT}
+              </span>
+            </div>
+          </div>
 
-          <button className="md-button md-button--filled md-state" type="submit" disabled={!decision || pending}>
-            {pending ? "Enregistrement…" : "Enregistrer la décision"}
+          <button
+            className="md-button md-button--filled md-button--lg md-button--full md-state"
+            type="submit"
+            disabled={!decision || pending}
+          >
+            <span className="md-icon" aria-hidden>
+              {pending ? "timeline" : "task_alt"}
+            </span>
+            {pending ? m.submitting : m.submit}
           </button>
+
           {state.message && (
-            <p role="status" className={`md-body-medium ${state.ok ? "review__ok" : "review__error"}`}>
-              {state.message}
-            </p>
+            <div
+              role="status"
+              className={`md-banner md-body-medium ${state.ok ? "md-banner--ok" : "md-banner--error"}`}
+            >
+              <span className="md-icon" aria-hidden>
+                {state.ok ? "task_alt" : "error"}
+              </span>
+              <span>{state.message}</span>
+            </div>
           )}
         </form>
       )}

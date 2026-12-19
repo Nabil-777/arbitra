@@ -8,8 +8,7 @@ export async function POST(req: Request) {
   // id_token lives in the encrypted JWT; read it before the cookie is cleared.
   const jwt = await getToken({ req, secret: process.env.AUTH_SECRET!, secureCookie: process.env.AUTH_URL?.startsWith("https://") });
   await signOut({ redirect: false });
-  const target = session
-    ? keycloakLogoutUrl(jwt?.idToken as string | undefined, `${process.env.AUTH_URL}/signin`)
-    : new URL("/signin", process.env.AUTH_URL ?? req.url).toString();
+  const signInUrl = new URL("/signin", process.env.AUTH_URL ?? req.url).toString();
+  const target = session ? keycloakLogoutUrl(jwt?.idToken as string | undefined, signInUrl) : signInUrl;
   return NextResponse.redirect(target, 303);
 }

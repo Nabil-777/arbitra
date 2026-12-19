@@ -1,9 +1,9 @@
 /* Material 3 system tokens (typescale, shape, elevation, state, motion) per m3.material.io. */
 :root {
-  --md-ref-typeface-plain: var(--font-roboto-flex), Roboto, system-ui, sans-serif;
-  --md-ref-typeface-brand: var(--font-roboto-flex), Roboto, system-ui, sans-serif;
+  --md-ref-typeface-plain: var(--font-roboto-flex), var(--font-noto-arabic), Roboto, system-ui, sans-serif;
+  --md-ref-typeface-brand: var(--font-roboto-flex), var(--font-noto-arabic), Roboto, system-ui, sans-serif;
   /* Contract text is set apart from UI text: it reads like the document it quotes. */
-  --arb-typeface-contract: var(--font-source-serif), Georgia, serif;
+  --arb-typeface-contract: var(--font-source-serif), var(--font-noto-arabic), Georgia, serif;
 
   /* Shape scale */
   --md-sys-shape-corner-none: 0;

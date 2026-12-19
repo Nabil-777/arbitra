@@ -1,5 +1,6 @@
 import { signIn } from "@/auth";
 import { safeCallback } from "@/lib/callback";
+import { getLocale } from "@/lib/locale.server";
 
 /**
  * Starts the Keycloak login from a plain form POST. A server action would let the client
@@ -7,6 +8,6 @@ import { safeCallback } from "@/lib/callback";
  * (the one-container demo serves it under /auth).
  */
 export async function POST(req: Request) {
-  const form = await req.formData();
-  await signIn("keycloak", { redirectTo: safeCallback(form.get("callbackUrl")) });
+  const [form, locale] = await Promise.all([req.formData(), getLocale()]);
+  await signIn("keycloak", { redirectTo: safeCallback(form.get("callbackUrl")) }, { ui_locales: locale });
 }

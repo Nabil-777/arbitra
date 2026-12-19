@@ -1,18 +1,13 @@
-import type { ClaimFile, Decision, Evidence, Route } from "./types";
+import { DEFAULT_LOCALE, LOCALE_META, getMessages, type Locale } from "./i18n";
+import type { ClaimFile, Evidence, Route } from "./types";
 
 export const QUEUES = {
-  fraud_review: { label: "Fraude à examiner", short: "Fraude", icon: "gpp_maybe", params: { status: "decided", route: "fraud_review" } },
-  human_review: { label: "Revue humaine", short: "Revue", icon: "person_search", params: { status: "decided", route: "human_review" } },
-  automatic: { label: "Décidés automatiquement", short: "Auto", icon: "bolt", params: { status: "decided", route: "automatic" } },
-  reviewed: { label: "Traités", short: "Traités", icon: "task_alt", params: { status: "reviewed" } },
+  fraud_review: { icon: "gpp_maybe", params: { status: "decided", route: "fraud_review" } },
+  human_review: { icon: "person_search", params: { status: "decided", route: "human_review" } },
+  automatic: { icon: "bolt", params: { status: "decided", route: "automatic" } },
+  reviewed: { icon: "task_alt", params: { status: "reviewed" } },
 } as const;
 export type QueueKey = keyof typeof QUEUES;
-
-export const ROUTE_LABEL: Record<Route, string> = {
-  fraud_review: "Revue fraude",
-  human_review: "Revue humaine",
-  automatic: "Automatique",
-};
 
 /** M3 custom-color family carrying each route's meaning. */
 export const ROUTE_TONE: Record<Route, "fraud" | "review" | "auto"> = {
@@ -21,64 +16,72 @@ export const ROUTE_TONE: Record<Route, "fraud" | "review" | "auto"> = {
   automatic: "auto",
 };
 
-export const DECISION_LABEL: Record<Decision, string> = {
-  covered: "Couvert",
-  not_covered: "Non couvert",
-  undetermined: "À décider",
-};
-
-const money = new Map<string, Intl.NumberFormat>();
-export function formatMoney(amount: number | null | undefined, currency: string | null | undefined): string {
+const moneyFmt = new Map<string, Intl.NumberFormat>();
+export function formatMoney(
+  amount: number | null | undefined,
+  currency: string | null | undefined,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   if (amount == null) return "—";
   const cur = currency ?? "MAD";
-  if (!money.has(cur)) {
-    money.set(cur, new Intl.NumberFormat("fr-MA", { style: "currency", currency: cur, maximumFractionDigits: 2 }));
+  const intlLocale = locale === "en" ? "en-GB" : locale === "fr" ? "fr-MA" : "ar-MA";
+  const key = `${intlLocale}:${cur}`;
+  if (!moneyFmt.has(key)) {
+    moneyFmt.set(
+      key,
+      new Intl.NumberFormat(intlLocale, {
+        style: "currency",
+        currency: cur,
+        maximumFractionDigits: 2,
+        numberingSystem: "latn",
+      }),
+    );
   }
-  return money.get(cur)!.format(amount);
+  return moneyFmt.get(key)!.format(amount);
 }
 
-const dateFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
-const dateTimeFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const dateOnlyFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-/** Date-only values ("2026-11-17") are calendar days: format them in UTC so no timezone shifts the day. */
-export const formatDate = (iso: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(iso) ? dateOnlyFmt.format(new Date(`${iso}T00:00:00Z`)) : dateFmt.format(new Date(iso));
-export const formatDateTime = (iso: string) => dateTimeFmt.format(new Date(iso));
+function getDateFmt(locale: Locale, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(LOCALE_META[locale].intl, { ...opts, numberingSystem: "latn" });
+}
 
-const FIXED_LABELS: Record<string, string> = {
-  "ev-form-incident-date": "Date du sinistre déclarée",
-  "ev-form-incident-type": "Nature du sinistre",
-  "ev-form-estimated-amount": "Montant déclaré",
-  "ev-form-missing-attachments": "Pièces manquantes",
-  "ev-policy-coverage": "Garanties de la police",
-  "ev-policy-not-found": "Police introuvable",
-};
-const PDF_LABELS: [string, string][] = [
-  ["ev-pdf-estimate-amount", "Montant du devis"],
-  ["ev-pdf-estimate-date", "Date du devis"],
-  ["ev-pdf-repair-zone", "Zone réparée selon le devis"],
-  ["ev-pdf-error", "Devis inexploitable"],
-];
+/** Date-only values ("2026-11-17") are calendar days: format them in UTC so no timezone shifts the day. */
+export function formatDate(iso: string, locale: Locale = DEFAULT_LOCALE): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    return getDateFmt(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
+      new Date(`${iso}T00:00:00Z`),
+    );
+  }
+  return getDateFmt(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+}
+
+export function formatDateTime(iso: string, locale: Locale = DEFAULT_LOCALE): string {
+  return getDateFmt(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(
+    new Date(iso),
+  );
+}
 
 /** Human label for an evidence item: what it is, not how it is stored. */
-export function evidenceLabel(ev: Evidence): string {
-  if (FIXED_LABELS[ev.evidence_id]) return FIXED_LABELS[ev.evidence_id];
+export function evidenceLabel(ev: Evidence, locale: Locale = DEFAULT_LOCALE): string {
+  const m = getMessages(locale);
+  if (m.fixedEvidenceLabels[ev.evidence_id]) return m.fixedEvidenceLabels[ev.evidence_id];
   if (ev.source_type === "contract") {
     const title = typeof ev.attributes.title === "string" ? ` · ${ev.attributes.title}` : "";
-    return `${ev.attributes.clause_id ?? "Clause"}${title}`;
+    return `${ev.attributes.clause_id ?? m.clauseFallback}${title}`;
   }
-  for (const [prefix, label] of PDF_LABELS) if (ev.evidence_id.startsWith(prefix)) return label;
-  if (ev.source_type === "image") return ev.evidence_id.includes("error") ? "Photo inexploitable" : "Photo du dommage";
-  if (ev.source_type === "audio") return "Enregistrement de la déclaration";
+  for (const [prefix, label] of Object.entries(m.pdfEvidenceLabels)) {
+    if (ev.evidence_id.startsWith(prefix)) return label;
+  }
+  if (ev.source_type === "image") return ev.evidence_id.includes("error") ? m.imageErrorLabel : m.imageDamageLabel;
+  if (ev.source_type === "audio") return m.audioLabel;
   return ev.evidence_id;
 }
 
-export const SOURCE_GROUPS: { type: Evidence["source_type"]; label: string; icon: string }[] = [
-  { type: "form", label: "Déclaration", icon: "edit_document" },
-  { type: "image", label: "Photos", icon: "photo_camera" },
-  { type: "pdf", label: "Devis", icon: "request_quote" },
-  { type: "audio", label: "Audio", icon: "mic" },
-  { type: "contract", label: "Contrat", icon: "gavel" },
+export const SOURCE_GROUPS: { type: Evidence["source_type"]; icon: string }[] = [
+  { type: "form", icon: "edit_document" },
+  { type: "image", icon: "photo_camera" },
+  { type: "pdf", icon: "request_quote" },
+  { type: "audio", icon: "mic" },
+  { type: "contract", icon: "gavel" },
 ];
 
 /** The uploaded file an image/pdf evidence item was extracted from. */
@@ -97,41 +100,20 @@ export function resolveCitation(citation: string, evidences: Evidence[]): Eviden
 
 export const anchorId = (evidenceId: string) => `preuve-${evidenceId}`;
 
-export const STEP_LABEL: Record<string, string> = {
-  intake: "Réception du dossier",
-  form_agent: "Lecture de la déclaration",
-  policy_loader: "Chargement de la police",
-  image_agent: "Analyse des photos",
-  document_agent: "Lecture du devis",
-  audio_agent: "Analyse audio",
-  contract_rag: "Recherche des clauses",
-  consistency: "Contrôle de cohérence",
-  fraud: "Score de fraude",
-  arbiter: "Décision",
-};
-
-const ZONE_LABEL: Record<string, string> = {
-  front_bumper: "pare-chocs avant",
-  front_left: "avant gauche",
-  front_right: "avant droit",
-  rear: "arrière",
-  windshield: "pare-brise",
-  engine: "moteur",
-  multi_zone: "plusieurs zones",
-  unknown: "zone inconnue",
-};
-
 /** Engine signals cite evidence ids for auditors; handlers get the same sentence without them. */
-export function readableSignal(text: string): string {
+export function readableSignal(text: string, locale: Locale = DEFAULT_LOCALE): string {
+  const zones = getMessages(locale).zones;
+  const photoPrefix =
+    locale === "en" ? "This photo is" : locale === "ar" ? "هذه الصورة" : locale === "ary" ? "هاد التصويرة" : "Cette photo est";
   return text
-    .replace(/\bImage ev-image-[a-z0-9-]+/g, "Cette photo est")
+    .replace(/\bImage ev-image-[a-z0-9-]+/g, photoPrefix)
     .replace(/\(ev-[a-z0-9-]+:\s*/g, "(")
     .replace(/\s*\(ev-[a-z0-9-]+\)/g, "")
     .replace(/\s+dans\s+ev-[a-z0-9-]+/g, "")
     .replace(/\[((?:'[a-z_]+'(?:,\s*)?)+)\]/g, (_m, list: string) =>
       list
         .split(",")
-        .map((z) => ZONE_LABEL[z.trim().replace(/'/g, "")] ?? z.trim().replace(/'/g, ""))
+        .map((z) => zones[z.trim().replace(/'/g, "")] ?? z.trim().replace(/'/g, ""))
         .join(", "),
     );
 }
