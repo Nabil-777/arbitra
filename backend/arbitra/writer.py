@@ -12,14 +12,14 @@ def render_decision_letter(store: EvidenceStore, decision: DecisionOutput) -> st
     """Render a traceable draft letter citing exclusively validated EvidenceStore items."""
     by_id = {ev.evidence_id: ev for ev in store.evidences}
     lines = [
-        f"# Projet de Notification — Dossier `{decision.claim_id}`",
+        f"# Projet de notification, dossier `{decision.claim_id}`",
         "",
         "**Emetteur :** Arbitra Mutual (Prototype d'arbitrage assiste — Donnees synthetiques)",
         f"**Statut de couverture :** `{decision.decision}`",
         f"**Orientation (Routage) :** `{decision.route}`",
         f"**Niveau de risque fraude :** `{decision.fraud_risk}` (score : `{decision.fraud_score:.2f}`)",
         "",
-        "## Synthese de l'examen",
+        "## Synthèse de l'examen",
         "",
         decision.explanation,
         "",
@@ -28,24 +28,24 @@ def render_decision_letter(store: EvidenceStore, decision: DecisionOutput) -> st
     if decision.decision == "covered" and decision.route == "automatic":
         lines.extend(
             [
-                "## Proposition de reglement",
+                "## Proposition de règlement",
                 "",
-                f"- **Montant net eligible a indemnisation :** **{decision.eligible_amount:.2f} {decision.currency}**",
+                f"- **Montant net éligible à indemnisation :** **{decision.eligible_amount:.2f} {decision.currency}**",
                 "",
             ]
         )
     elif decision.route in {"human_review", "fraud_review"}:
         lines.extend(
             [
-                "## Prochaine etape (Humain dans la boucle)",
+                "## Prochaine étape (revue humaine)",
                 "",
-                "Votre dossier a ete oriente vers un gestionnaire specialise afin de verifier les "
-                "elements ci-dessous. Aucune conclusion defavorable automatique n'est prononcee.",
+                "Votre dossier a été orienté vers un gestionnaire spécialisé afin de vérifier les "
+                "éléments ci-dessous. Aucune conclusion défavorable automatique n'est prononcée.",
                 "",
             ]
         )
 
-    lines.append("## Preuves et clauses contractuelles citees")
+    lines.append("## Preuves et clauses contractuelles citées")
     lines.append("")
     for cid in decision.citations:
         if cid in by_id:
@@ -55,7 +55,7 @@ def render_decision_letter(store: EvidenceStore, decision: DecisionOutput) -> st
             lines.append(f"- Clause contractuelle `{cid}`")
 
     if store.consistency.issues:
-        lines.extend(["", "## Observations de coherence inter-pieces", ""])
+        lines.extend(["", "## Observations de cohérence inter-pièces", ""])
         for issue in store.consistency.issues:
             lines.append(f"- {issue}")
 

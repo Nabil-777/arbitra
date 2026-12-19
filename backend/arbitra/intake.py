@@ -264,10 +264,10 @@ def adapt_claim(
             amount = float(raw_amount)
             if amount <= 0:
                 errors.append(ErrorState.INVALID_INPUT)
-                notes.append(f"Montant declare non positif: {amount}.")
+                notes.append(f"Montant déclaré non positif: {amount}.")
         except (TypeError, ValueError):
             errors.append(ErrorState.INVALID_INPUT)
-            notes.append(f"Montant declare non numerique: {raw_amount!r}.")
+            notes.append(f"Montant déclaré non numérique: {raw_amount!r}.")
 
     description = str(incident.get("description") or "").strip()
     declared_type = incident.get("type")
@@ -285,12 +285,12 @@ def adapt_claim(
     for att in attachments:
         if att.error and att.error not in errors:
             errors.append(att.error)
-            notes.append(f"Piece {att.raw_path}: etat {att.error.value}.")
+            notes.append(f"Pièce {att.raw_path}: état {att.error.value}.")
 
     missing = _check_required_attachments(event_type, attachments, pack)
     if missing and ErrorState.MISSING_REQUIRED_DOCUMENT not in errors:
         errors.append(ErrorState.MISSING_REQUIRED_DOCUMENT)
-        notes.append(f"Pieces obligatoires manquantes pour {event_type.value}: {', '.join(missing)}.")
+        notes.append(f"Pièces obligatoires manquantes pour {event_type.value}: {', '.join(missing)}.")
 
     return CanonicalClaim(
         claim_id=claim_id,

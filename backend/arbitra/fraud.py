@@ -170,7 +170,7 @@ def evaluate_fraud(
         details.append(
             FraudSignalDetail(
                 signal_id="early_policy_claim",
-                description="Sinistre survenu tres peu de temps apres la prise d'effet de la police.",
+                description="Sinistre survenu très peu de temps après la prise d'effet de la police.",
                 weight=0.25,
                 confidence=round(features["early_policy_claim"], 3),
                 contribution=c,
@@ -198,7 +198,7 @@ def evaluate_fraud(
     # Missing mandatory evidence without direct forgery -> fraud_risk is "unknown"
     if has_missing_mandatory and not has_direct_forgery:
         signals = [
-            "Evaluation definitive du risque impossible : piece justificative obligatoire manquante ou inexploitable."
+            "Évaluation définitive du risque impossible : pièce justificative obligatoire manquante ou inexploitable."
         ] + [d.description for d in details]
         return FraudEvaluation(
             section=FraudSection(score=round(min(0.35, raw_score), 3), signals=signals),
@@ -217,7 +217,7 @@ def evaluate_fraud(
     signal_texts = (
         [d.description for d in details]
         if details
-        else ["Aucun indicateur de fraude materiel detecte sur les preuves structurees."]
+        else ["Aucun indicateur de fraude matériel détecté sur les preuves structurées."]
     )
     return FraudEvaluation(
         section=FraudSection(score=round(raw_score, 3), signals=signal_texts),

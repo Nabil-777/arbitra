@@ -103,7 +103,7 @@ def arbitrate(
         ]
         clause_ids = _select_clauses(avail_clauses, [c_evidence])
         explanation = (
-            "Dossier incomplet ou entree invalide detectee lors de la validation : "
+            "Dossier incomplet ou entrée invalide détectée lors de la validation : "
             f"orientation vers une revue humaine{ref(c_evidence)}."
         )
 
@@ -128,8 +128,8 @@ def arbitrate(
         )
         clause_ids = _select_clauses(avail_clauses, [c_grant, c_fraud])
         explanation = (
-            f"Incoherences materielles detectees entre les preuves du dossier{ref(c_fraud)}. "
-            "Ces signaux ne constituent pas une preuve de fraude mais exigent une revue specialisee."
+            f"Incohérences matérielles détectées entre les preuves du dossier{ref(c_fraud)}. "
+            "Ces signaux ne constituent pas une preuve de fraude mais exigent une revue spécialisée."
         )
 
     # Priority 3: Peril excluded by the contract, or uncovered peril / outside period
@@ -140,7 +140,7 @@ def arbitrate(
         factual_ids = [e.evidence_id for e in (ev_type, ev_date, ev_pol) if e is not None]
         clause_ids = _select_clauses(avail_clauses, [c_exclusion])
         explanation = (
-            f"Sinistre non couvert : le peril '{event_type}' est exclu par le contrat{ref(c_exclusion)}."
+            f"Sinistre non couvert : le péril '{event_type}' est exclu par le contrat{ref(c_exclusion)}."
         )
 
     elif in_period is False or not peril_covered:
@@ -150,9 +150,9 @@ def arbitrate(
         factual_ids = [e.evidence_id for e in (ev_date, ev_type, ev_pol) if e is not None]
         clause_ids = _select_clauses(avail_clauses, [c_period] if in_period is False else [c_grant])
         reason = (
-            "la date du sinistre est hors periode d'effet de la police"
+            "la date du sinistre est hors période d'effet de la police"
             if in_period is False
-            else f"le peril '{event_type}' n'est pas inclus dans les garanties souscrites"
+            else f"le péril '{event_type}' n'est pas inclus dans les garanties souscrites"
         )
         explanation = f"Sinistre non couvert : {reason}{ref(clause_ids[0] if clause_ids else None)}."
 
@@ -175,7 +175,7 @@ def arbitrate(
         clause_ids = _select_clauses(avail_clauses, [c_evidence])
         explanation = (
             f"Preuve justificative obligatoire manquante ou inexploitable{ref(c_evidence)} : "
-            "l'absence de piece ne prouve pas une fraude mais requiert une revue humaine."
+            "l'absence de pièce ne prouve pas une fraude mais requiert une revue humaine."
         )
 
     # Priority 5: Ambiguous consistency or elevated fraud score
@@ -192,7 +192,7 @@ def arbitrate(
             avail_clauses, [c_grant, c_fraud] if route == "fraud_review" else [c_evidence]
         )
         explanation = (
-            "Ambiguite inter-pieces detectee : transmission a un gestionnaire humain pour verification."
+            "Ambiguïté inter-pièces détectée : transmission à un gestionnaire humain pour vérification."
         )
 
     # Priority 6: Covered, consistent, complete evidence
@@ -208,8 +208,8 @@ def arbitrate(
         ]
         clause_ids = _select_clauses(avail_clauses, [c_grant, c_deductible if deductible > 0 else None])
         explanation = (
-            f"Sinistre '{event_type}' couvert et preuves coherentes{ref(c_grant)}. "
-            f"Montant eligible : devis de {doc_amount:.2f} {cur} moins franchise de {deductible:.2f} {cur} "
+            f"Sinistre '{event_type}' couvert et preuves cohérentes{ref(c_grant)}. "
+            f"Montant éligible : devis de {doc_amount:.2f} {cur} moins franchise de {deductible:.2f} {cur} "
             f"= {eligible:.2f} {cur}{ref(c_deductible if deductible > 0 else None)}."
         )
 

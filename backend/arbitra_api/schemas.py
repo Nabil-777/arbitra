@@ -48,7 +48,10 @@ class ClaimIn(BaseModel):
 
 
 class FileOut(BaseModel):
+    id: str
     original_name: str
+    # Name the evidence store refers to (``source_ref``); safe: generated server-side.
+    stored_name: str
     content_type: str | None
     size_bytes: int
     sha256: str
@@ -57,7 +60,8 @@ class FileOut(BaseModel):
 class ReviewIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    reviewer: str = Field(min_length=1, max_length=200)
+    # Required for API-key callers; portal users are identified by their token instead.
+    reviewer: str | None = Field(default=None, min_length=1, max_length=200)
     final_decision: Literal["covered", "not_covered"]
     final_amount: float | None = Field(default=None, ge=0)
     comment: str = Field(min_length=3, max_length=4000)
@@ -107,6 +111,15 @@ class ClaimOut(ClaimSummary):
     error: str | None = None
 
 
+class QueueStats(BaseModel):
+    fraud_review: int
+    human_review: int
+    automatic: int
+    reviewed: int
+    in_progress: int
+    failed: int
+
+
 class ClaimPage(BaseModel):
     items: list[ClaimSummary]
     total: int
@@ -150,5 +163,7 @@ class PackOut(BaseModel):
 class MeOut(BaseModel):
     tenant_id: str
     tenant_name: str
-    key_name: str
+    kind: Literal["api_key", "user"]
+    name: str
+    display_name: str | None = None
     scopes: list[str]

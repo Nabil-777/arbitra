@@ -46,8 +46,8 @@ def audit_consistency(
                     code="irrelevant_attachment",
                     severity="info",
                     message=(
-                        f"Piece jointe hors-perimetre ({ev_doc_zone.evidence_id}: zones={sorted(doc_zones)}) "
-                        f"sur un sinistre declare honnetement en '{event_type}' ({ev_type.evidence_id if ev_type else 'form'})."
+                        f"Pièce jointe hors-perimetre ({ev_doc_zone.evidence_id}: zones={sorted(doc_zones)}) "
+                        f"sur un sinistre déclaré honnêtement en '{event_type}' ({ev_type.evidence_id if ev_type else 'form'})."
                     ),
                     evidence_ids=[
                         e.evidence_id for e in (ev_type, ev_doc_zone) if e is not None
@@ -64,7 +64,7 @@ def audit_consistency(
                 severity="inconsistent",
                 message=(
                     f"Contradiction temporelle : le devis ({ev_doc_date.evidence_id}: {est_date}) "
-                    f"est anterieur de {delta_days} jour(s) a la date du sinistre declaree "
+                    f"est antérieur de {delta_days} jour(s) à la date du sinistre déclarée "
                     f"({ev_date.evidence_id}: {inc_date})."
                 ),
                 evidence_ids=[ev_date.evidence_id, ev_doc_date.evidence_id],
@@ -78,7 +78,7 @@ def audit_consistency(
                 code="outside_policy_period",
                 severity="ambiguous",
                 message=(
-                    f"Date de sinistre ({ev_date.evidence_id if ev_date else 'n/a'}) hors periode "
+                    f"Date de sinistre ({ev_date.evidence_id if ev_date else 'n/a'}) hors période "
                     f"de validite de la police ({ev_pol.evidence_id})."
                 ),
                 evidence_ids=[e.evidence_id for e in (ev_date, ev_pol) if e is not None],
@@ -97,7 +97,7 @@ def audit_consistency(
                         code="major_amount_discrepancy",
                         severity="inconsistent",
                         message=(
-                            f"Ecart financier majeur (ratio {ratio:.2f}x) entre le montant declare "
+                            f"Écart financier majeur (ratio {ratio:.2f}x) entre le montant déclaré "
                             f"({ev_form_amt.evidence_id}: {f_amt:.0f} {store.currency}) et le devis "
                             f"({ev_doc_amt.evidence_id}: {d_amt:.0f} {store.currency})."
                         ),
@@ -110,7 +110,7 @@ def audit_consistency(
                         code="moderate_amount_discrepancy",
                         severity="ambiguous",
                         message=(
-                            f"Ecart financier modere (ratio {ratio:.2f}x) entre formulaire "
+                            f"Écart financier modéré (ratio {ratio:.2f}x) entre formulaire "
                             f"({ev_form_amt.evidence_id}) et devis ({ev_doc_amt.evidence_id})."
                         ),
                         evidence_ids=[ev_form_amt.evidence_id, ev_doc_amt.evidence_id],
@@ -132,7 +132,7 @@ def audit_consistency(
                 code="no_visual_damage_for_collision",
                 severity="ambiguous",
                 message=(
-                    f"Collision declaree ({ev_type.evidence_id if ev_type else 'form'}) mais aucune "
+                    f"Collision déclarée ({ev_type.evidence_id if ev_type else 'form'}) mais aucune "
                     f"image fournie ({', '.join(img_ids)}) ne montre de dommage visible."
                 ),
                 evidence_ids=([ev_type.evidence_id] if ev_type else []) + img_ids,
@@ -152,8 +152,8 @@ def audit_consistency(
                     code="zone_mismatch_form_vs_image",
                     severity="inconsistent",
                     message=(
-                        f"Zone declaree ({sorted(declared_zones)} dans {ev_type.evidence_id}) "
-                        f"incompatible avec la zone endommagee sur l'image ({sorted(img_zones)})."
+                        f"Zone déclarée ({sorted(declared_zones)} dans {ev_type.evidence_id}) "
+                        f"incompatible avec la zone endommagée sur l'image ({sorted(img_zones)})."
                     ),
                     evidence_ids=[ev_type.evidence_id] + [ev.evidence_id for ev in damaged_imgs],
                 )
@@ -185,8 +185,8 @@ def audit_consistency(
                         code="severity_cost_mismatch",
                         severity="ambiguous" if "moderate" in img_sevs else "inconsistent",
                         message=(
-                            f"Severite/montant eleves declares ({f_amt:.0f} {store.currency}, '{declared_sev}' dans "
-                            f"{ev_form_amt.evidence_id}) face a un dommage visuel '{sorted(img_sevs)[0]}' "
+                            f"Sévérité/montant élevés déclarés ({f_amt:.0f} {store.currency}, '{declared_sev}' dans "
+                            f"{ev_form_amt.evidence_id}) face à un dommage visuel '{sorted(img_sevs)[0]}' "
                             f"({damaged_imgs[0].evidence_id})."
                         ),
                         evidence_ids=[ev_type.evidence_id, ev_form_amt.evidence_id, damaged_imgs[0].evidence_id],
@@ -201,7 +201,7 @@ def audit_consistency(
                     code="duplicate_image_phash",
                     severity="inconsistent",
                     message=(
-                        f"Image {img_ev.evidence_id} quasi-identique (pHash) a une piece deja soumise "
+                        f"Image {img_ev.evidence_id} quasi-identique (pHash) à une pièce déjà soumise "
                         f"dans le dossier {dup_claim}."
                     ),
                     evidence_ids=[img_ev.evidence_id],
@@ -214,7 +214,7 @@ def audit_consistency(
                     code="exif_before_incident",
                     severity="inconsistent",
                     message=(
-                        f"Metadonnee EXIF de {img_ev.evidence_id} ({exif_dt}) anterieure a la date "
+                        f"Métadonnée EXIF de {img_ev.evidence_id} ({exif_dt}) antérieure à la date "
                         f"du sinistre ({inc_date})."
                     ),
                     evidence_ids=[img_ev.evidence_id] + ([ev_date.evidence_id] if ev_date else []),
@@ -231,7 +231,7 @@ def audit_consistency(
                     severity="ambiguous",
                     message=(
                         f"Le devis ({ev.evidence_id}) est libelle en {doc_cur} alors que le contrat "
-                        f"est en {store.currency} : conversion a valider par un gestionnaire."
+                        f"est en {store.currency} : conversion à valider par un gestionnaire."
                     ),
                     evidence_ids=[ev.evidence_id],
                 )

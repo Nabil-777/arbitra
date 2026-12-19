@@ -73,12 +73,40 @@ Built-in safeguards: hashed API keys with scopes and revocation; foreign claim i
 hash **within a tenant only**; append-only audit trail; failed claims are kept and can be
 reprocessed. Interactive docs at `/docs`.
 
+## Reviewer portal
+
+Next.js (App Router) portal for claim handlers, built on **Material Design 3**: color roles
+generated from the brand seed with Google's `material-color-utilities` (light and dark), route
+colors as harmonized M3 custom colors, the M3 type scale in Roboto Flex, navigation rail (bottom
+navigation bar on mobile), segmented buttons, chips, outlined fields and state layers. Contract
+clauses are set in Source Serif so they read like the document they quote.
+
+- **Every claim one click from its proof**: the citations behind a proposal are chips that jump
+  to the photo, estimate line or contract clause they refer to.
+- **Keycloak SSO** (OIDC code flow + PKCE via Auth.js). The API accepts the user's access token,
+  maps realm roles to scopes (`arbitra-viewer`, `arbitra-reviewer`, `arbitra-admin`) and the
+  `tenant_id` claim to the insurer. Tokens stay server-side; photos are streamed through the
+  portal server.
+- Review decisions are recorded under the signed-in user's name, never a free-text field.
+
+```bash
+docker compose up -d --build                       # Postgres, API, Keycloak (dev realm imported)
+docker compose exec api python -m arbitra_api.cli create-tenant \
+  --id 11111111-1111-4111-8111-111111111111 --name "Nord Assurances (démo)" --pack demo-nord
+cd portal && cp .env.example .env.local            # then set AUTH_SECRET
+npm install && npm run build && npm start          # http://localhost:3000
+```
+
+Dev users (fictional): `reviewer.nord`, `viewer.nord` (password `nord-dev-2026`), `reviewer.sud`
+(`sud-dev-2026`, tenant `22222222-2222-4222-8222-222222222222`). `backend/scripts/seed_demo.py`
+fills both insurers with representative claims.
+
 ## Roadmap
 
 - [x] Insurer-agnostic engine, policy packs, multi-currency
 - [x] SaaS API: tenants, scoped API keys, PostgreSQL, async processing, audit, erasure
 - [ ] Queue worker (replace in-process background tasks), S3 storage, DB migrations (Alembic)
-- [ ] Reviewer portal (Next.js) with Keycloak SSO / RBAC per insurer
+- [x] Reviewer portal (Next.js, Material Design 3) with Keycloak SSO / RBAC per insurer
 - [ ] Moroccan regulatory layer (Loi 17-99, Loi 09-08 / CNDP) — rules sourced from official texts
 - [ ] Evaluation dashboard: precision/recall on a labelled benchmark
 

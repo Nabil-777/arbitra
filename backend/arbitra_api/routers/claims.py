@@ -17,7 +17,7 @@ from fastapi import (
     UploadFile,
     status,
 )
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import ValidationError
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
@@ -33,6 +33,7 @@ from arbitra_api.schemas import (
     DecisionOut,
     EvidenceOut,
     FileOut,
+    QueueStats,
     ReviewIn,
     ReviewOut,
 )
@@ -77,7 +78,14 @@ def _detail(claim: Claim) -> ClaimOut:
         **_summary(claim).model_dump(),
         policy_id=claim.payload.get("policy_id", ""),
         files=[
-            FileOut(original_name=f.original_name, content_type=f.content_type, size_bytes=f.size_bytes, sha256=f.sha256)
+            FileOut(
+                id=f.id,
+                original_name=f.original_name,
+                stored_name=f.stored_name,
+                content_type=f.content_type,
+                size_bytes=f.size_bytes,
+                sha256=f.sha256,
+            )
             for f in claim.files
         ],
         result=result,
@@ -212,6 +220,59 @@ def list_claims(
     return ClaimPage(items=[_summary(c) for c in rows], total=total, limit=limit, offset=offset)
 
 
+@router.get("/stats", response_model=QueueStats, summary="Counts per review queue")
+def queue_stats(
+    principal: Principal = Depends(require(Scope.CLAIMS_READ)),
+    session: Session = Depends(get_session),
+) -> QueueStats:
+    rows = session.execute(
+        select(Claim.status, Claim.route, func.count())
+        .where(Claim.tenant_id == principal.tenant.id)
+        .group_by(Claim.status, Claim.route)
+    ).all()
+    counts = {"fraud_review": 0, "human_review": 0, "automatic": 0, "reviewed": 0, "in_progress": 0, "failed": 0}
+    for status_value, route, n in rows:
+        if status_value == "decided" and route in counts:
+            counts[route] += n
+        elif status_value == "reviewed":
+            counts["reviewed"] += n
+        elif status_value in {"queued", "processing"}:
+            counts["in_progress"] += n
+        elif status_value == "failed":
+            counts["failed"] += n
+    return QueueStats(**counts)
+
+
+_INLINE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+
+
+@router.get("/{claim_id}/files/{file_id}", summary="Download one attachment")
+def get_file(
+    claim_id: str,
+    file_id: str,
+    request: Request,
+    principal: Principal = Depends(require(Scope.CLAIMS_READ)),
+    session: Session = Depends(get_session),
+) -> FileResponse:
+    claim = _owned_claim(session, principal, claim_id)
+    record = next((f for f in claim.files if f.id == file_id), None)
+    if record is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "file not found")
+    path = request.app.state.storage.claim_dir(claim.tenant_id, claim.id) / record.stored_name
+    if not path.is_file():
+        raise HTTPException(status.HTTP_410_GONE, "file no longer stored")
+    suffix = path.suffix.lower()
+    # Never trust the uploader's content type; derive it from our own allow-list.
+    media = _INLINE_TYPES.get(suffix) or ("application/pdf" if suffix == ".pdf" else "application/octet-stream")
+    return FileResponse(
+        path,
+        media_type=media,
+        filename=record.original_name,
+        content_disposition_type="inline" if suffix in _INLINE_TYPES or suffix == ".pdf" else "attachment",
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300"},
+    )
+
+
 @router.get("/{claim_id}", response_model=ClaimOut)
 def get_claim(
     claim_id: str,
@@ -253,6 +314,9 @@ def review_claim(
     session: Session = Depends(get_session),
 ) -> ClaimOut:
     claim = _owned_claim(session, principal, claim_id)
+    reviewer = principal.display_name or principal.name if principal.is_user else body.reviewer
+    if not reviewer:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "reviewer is required for API-key callers")
     if claim.status not in {"decided", "reviewed"}:
         raise HTTPException(status.HTTP_409_CONFLICT, f"claim is {claim.status}; only decided claims can be reviewed")
     if body.final_decision == "covered" and body.final_amount is None:
@@ -260,7 +324,7 @@ def review_claim(
     overrides_engine = claim.route == "automatic"
     claim.reviews.append(
         Review(
-            reviewer=body.reviewer,
+            reviewer=reviewer,
             final_decision=body.final_decision,
             final_amount=body.final_amount if body.final_decision == "covered" else 0.0,
             comment=body.comment,
@@ -272,7 +336,7 @@ def review_claim(
         principal,
         "claim.reviewed",
         claim.id,
-        reviewer=body.reviewer,
+        reviewer=reviewer,
         final_decision=body.final_decision,
         engine_route=claim.route,
         overrides_automatic=overrides_engine,

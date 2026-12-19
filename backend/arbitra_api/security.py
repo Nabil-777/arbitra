@@ -26,14 +26,22 @@ ALL_SCOPES = [s.value for s in Scope]
 
 @dataclass(frozen=True)
 class Principal:
+    """Who is calling: an integration (API key) or a portal user (OIDC token)."""
+
     tenant: Tenant
-    key_id: str
-    key_name: str
+    kind: str  # "api_key" | "user"
+    name: str  # key name, or the user's username
     scopes: frozenset[str]
+    key_id: str | None = None
+    display_name: str | None = None
 
     @property
     def actor(self) -> str:
-        return f"api_key:{self.key_name}"
+        return f"{self.kind}:{self.name}"
+
+    @property
+    def is_user(self) -> bool:
+        return self.kind == "user"
 
 
 def _hash(secret: str) -> str:
@@ -70,4 +78,6 @@ def authenticate(session: Session, token: str) -> Principal | None:
     if key.revoked_at is not None or not key.tenant.active:
         return None
     key.last_used_at = utcnow()
-    return Principal(tenant=key.tenant, key_id=key.id, key_name=key.name, scopes=frozenset(key.scopes))
+    return Principal(
+        tenant=key.tenant, kind="api_key", name=key.name, scopes=frozenset(key.scopes), key_id=key.id
+    )

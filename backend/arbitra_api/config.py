@@ -26,6 +26,11 @@ class Settings:
     max_files_per_claim: int = field(default_factory=lambda: _env_int("ARBITRA_MAX_FILES", 10))
     max_file_bytes: int = field(default_factory=lambda: _env_int("ARBITRA_MAX_FILE_BYTES", 15 * 1024 * 1024))
     max_page_size: int = 100
+    # OIDC (Keycloak) for portal users; disabled when issuer is unset.
+    oidc_issuer: str | None = field(default_factory=lambda: os.getenv("ARBITRA_OIDC_ISSUER") or None)
+    oidc_audience: str = field(default_factory=lambda: os.getenv("ARBITRA_OIDC_AUDIENCE", "arbitra-api"))
+    # Where the API fetches signing keys, if not reachable at the issuer URL (e.g. inside Docker).
+    oidc_jwks_url: str | None = field(default_factory=lambda: os.getenv("ARBITRA_OIDC_JWKS_URL") or None)
 
 
 def get_settings() -> Settings:

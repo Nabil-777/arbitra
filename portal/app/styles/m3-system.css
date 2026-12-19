@@ -1,0 +1,98 @@
+/* Material 3 system tokens (typescale, shape, elevation, state, motion) per m3.material.io. */
+:root {
+  --md-ref-typeface-plain: var(--font-roboto-flex), Roboto, system-ui, sans-serif;
+  --md-ref-typeface-brand: var(--font-roboto-flex), Roboto, system-ui, sans-serif;
+  /* Contract text is set apart from UI text: it reads like the document it quotes. */
+  --arb-typeface-contract: var(--font-source-serif), Georgia, serif;
+
+  /* Shape scale */
+  --md-sys-shape-corner-none: 0;
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 9999px;
+
+  /* State layer opacities */
+  --md-sys-state-hover: 0.08;
+  --md-sys-state-focus: 0.1;
+  --md-sys-state-pressed: 0.1;
+  --md-sys-state-dragged: 0.16;
+
+  /* Motion */
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --md-sys-motion-duration-short4: 200ms;
+  --md-sys-motion-duration-medium2: 300ms;
+  --md-sys-motion-duration-long2: 500ms;
+
+  /* Elevation (light-mode shadows; tonal tint comes from surface-container roles) */
+  --md-sys-elevation-0: none;
+  --md-sys-elevation-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
+  --md-sys-elevation-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+  --md-sys-elevation-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+}
+
+/* Typescale: role-size classes, e.g. .md-title-large */
+.md-display-small   { font: 400 36px/44px var(--md-ref-typeface-brand); letter-spacing: 0; }
+.md-headline-large  { font: 400 32px/40px var(--md-ref-typeface-brand); letter-spacing: 0; }
+.md-headline-medium { font: 400 28px/36px var(--md-ref-typeface-brand); letter-spacing: 0; }
+.md-headline-small  { font: 400 24px/32px var(--md-ref-typeface-brand); letter-spacing: 0; }
+.md-title-large     { font: 400 22px/28px var(--md-ref-typeface-brand); letter-spacing: 0; }
+.md-title-medium    { font: 500 16px/24px var(--md-ref-typeface-plain); letter-spacing: 0.15px; }
+.md-title-small     { font: 500 14px/20px var(--md-ref-typeface-plain); letter-spacing: 0.1px; }
+.md-body-large      { font: 400 16px/24px var(--md-ref-typeface-plain); letter-spacing: 0.5px; }
+.md-body-medium     { font: 400 14px/20px var(--md-ref-typeface-plain); letter-spacing: 0.25px; }
+.md-body-small      { font: 400 12px/16px var(--md-ref-typeface-plain); letter-spacing: 0.4px; }
+.md-label-large     { font: 500 14px/20px var(--md-ref-typeface-plain); letter-spacing: 0.1px; }
+.md-label-medium    { font: 500 12px/16px var(--md-ref-typeface-plain); letter-spacing: 0.5px; }
+.md-label-small     { font: 500 11px/16px var(--md-ref-typeface-plain); letter-spacing: 0.5px; }
+
+/* State layer: any interactive element with .md-state gets M3 hover/focus/press feedback. */
+.md-state { position: relative; isolation: isolate; }
+.md-state::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard);
+  z-index: -1;
+}
+.md-state:hover::before { opacity: var(--md-sys-state-hover); }
+.md-state:focus-visible::before { opacity: var(--md-sys-state-focus); }
+.md-state:active::before { opacity: var(--md-sys-state-pressed); }
+
+:focus-visible {
+  outline: 3px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+/* Material Symbols */
+.md-icon {
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  display: inline-block;
+  white-space: nowrap;
+  direction: ltr;
+  -webkit-font-feature-settings: "liga";
+  font-feature-settings: "liga";
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  user-select: none;
+}
+.md-icon[data-filled] { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

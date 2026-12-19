@@ -106,13 +106,13 @@ def _analyze_svg(path: Path) -> tuple[dict[str, Any], float, str]:
         severity = DamageSeverity.SEVERE if "grave" in norm or "severe" in norm else DamageSeverity.MODERATE
         confidence = 0.90
         claim_text = (
-            f"L'image synthetique {path.name} montre un dommage ({severity.value}) "
+            f"L'image synthétique {path.name} montre un dommage ({severity.value}) "
             f"sur la zone '{zone.value}'."
         )
     else:
         severity = DamageSeverity.UNKNOWN
         confidence = 0.65
-        claim_text = f"Image vectorielle {path.name} analysee avec severite indeterminee."
+        claim_text = f"Image vectorielle {path.name} analysée avec sévérité indéterminée."
 
     phash = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
     try:
@@ -390,8 +390,8 @@ def _analyze_raster(
             "extraction_mode": "opencv_quality_gate",
         }
         claim_text = (
-            f"Qualite d'image insuffisante pour {path.name} "
-            f"(variance Laplacien={blur_var:.1f}, luminosite={brightness:.1f}, {width}x{height})."
+            f"Qualité d'image insuffisante pour {path.name} "
+            f"(variance Laplacien={blur_var:.1f}, luminosité={brightness:.1f}, {width}x{height})."
         )
         return attrs, 0.35, claim_text, ErrorState.LOW_QUALITY
 
@@ -422,13 +422,13 @@ def _analyze_raster(
             }
             if detected:
                 claim_text = (
-                    f"Aucun vehicule detecte sur {path.name} (Stage-1 Vehicle Gate ; objets detectes : "
-                    f"{', '.join(detected)}). Piece hors-sujet renvoyee en revue humaine."
+                    f"Aucun véhicule détecté sur {path.name} (Stage-1 Vehicle Gate ; objets détectés : "
+                    f"{', '.join(detected)}). Pièce hors-sujet renvoyée en revue humaine."
                 )
             else:
                 claim_text = (
-                    f"Aucun vehicule identifiable sur {path.name} (Stage-1 Vehicle Gate). "
-                    f"Piece inexploitable renvoyee en revue humaine."
+                    f"Aucun véhicule identifiable sur {path.name} (Stage-1 Vehicle Gate). "
+                    f"Pièce inexploitable renvoyée en revue humaine."
                 )
             return attrs, 0.90, claim_text, ErrorState.LOW_QUALITY
 
@@ -458,7 +458,7 @@ def _analyze_raster(
             **yolo_out,
         }
         claim_text = (
-            f"Photo {path.name} analysee par YOLO-seg (VehiDE) : severite='{attrs['severity']}', "
+            f"Photo {path.name} analysée par YOLO-seg (VehiDE) : sévérité='{attrs['severity']}', "
             f"classes={attrs['damage_classes']}."
         )
         return attrs, conf, claim_text, None
@@ -491,7 +491,7 @@ def _analyze_raster(
         **gate_skip,
     }
     claim_text = (
-        f"Image {path.name} validee (qualite OK) : zone='{zone.value}', severite='{severity.value}'."
+        f"Image {path.name} validée (qualité OK) : zone='{zone.value}', sévérité='{severity.value}'."
     )
     return attrs, 0.80, claim_text, None
 
@@ -551,7 +551,7 @@ def run_image_agent(
                     evidence_id=f"ev-image-error-{idx}",
                     source_type="image",
                     source_ref=path.name,
-                    claim=f"Echec d'analyse sur l'image {path.name}: {type(exc).__name__}.",
+                    claim=f"Échec d'analyse sur l'image {path.name}: {type(exc).__name__}.",
                     confidence=1.0,
                     attributes={"error": err.value, "usable": False},
                 )

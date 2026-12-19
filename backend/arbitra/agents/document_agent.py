@@ -159,7 +159,7 @@ def run_document_agent(
                     evidence_id=f"ev-pdf-estimate-amount{suffix}",
                     source_type="pdf",
                     source_ref=f"{fname}#Montant total TTC",
-                    claim=f"Le devis de reparation ({fname}) indique un montant de {amount:.2f} {total.currency or '(devise inconnue)'}.",
+                    claim=f"Le devis de réparation ({fname}) indique un montant de {amount:.2f} {total.currency or '(devise inconnue)'}.",
                     confidence=base_conf,
                     attributes=amt_attrs,
                 )
@@ -176,7 +176,7 @@ def run_document_agent(
                     evidence_id=f"ev-pdf-estimate-date{suffix}",
                     source_type="pdf",
                     source_ref=f"{fname}#Date du devis",
-                    claim=f"Le devis de reparation ({fname}) est date du {est_date.isoformat()}.",
+                    claim=f"Le devis de réparation ({fname}) est daté du {est_date.isoformat()}.",
                     confidence=base_conf,
                     attributes={
                         "estimate_date": est_date.isoformat(),

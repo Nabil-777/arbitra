@@ -18,7 +18,9 @@ def me(principal: Principal = Depends(get_principal)) -> MeOut:
     return MeOut(
         tenant_id=principal.tenant.id,
         tenant_name=principal.tenant.name,
-        key_name=principal.key_name,
+        kind=principal.kind,
+        name=principal.name,
+        display_name=principal.display_name,
         scopes=sorted(principal.scopes),
     )
 

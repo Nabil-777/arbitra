@@ -14,6 +14,7 @@ from arbitra.packs.models import PolicyPack, discover_packs
 from arbitra.pipeline import PipelineOptions
 from arbitra_api.config import Settings, get_settings
 from arbitra_api.db import Base, make_engine, make_session_factory
+from arbitra_api.oidc import OidcVerifier
 from arbitra_api.processing import Processor
 from arbitra_api.routers import claims, tenant
 from arbitra_api.storage import LocalStorage
@@ -26,6 +27,7 @@ def create_app(
     *,
     packs: dict[str, PolicyPack] | None = None,
     pipeline_options: PipelineOptions | None = None,
+    oidc: OidcVerifier | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     engine = make_engine(settings.database_url)
@@ -52,6 +54,11 @@ def create_app(
     app.state.packs = loaded_packs
     app.state.storage = storage
     app.state.processor = Processor(session_factory, loaded_packs, storage, pipeline_options)
+    app.state.oidc = oidc or (
+        OidcVerifier(settings.oidc_issuer, settings.oidc_audience, settings.oidc_jwks_url)
+        if settings.oidc_issuer
+        else None
+    )
 
     @app.get("/healthz", tags=["ops"])
     def healthz() -> dict[str, object]:

@@ -16,10 +16,26 @@ services:
     environment:
       ARBITRA_DATABASE_URL: postgresql+psycopg://arbitra:${POSTGRES_PASSWORD:-arbitra-dev-only}@db:5432/arbitra
       ARBITRA_VISION: ${ARBITRA_VISION:-heuristic}
+      ARBITRA_OIDC_ISSUER: http://localhost:8080/realms/arbitra
+      ARBITRA_OIDC_AUDIENCE: arbitra-api
+      ARBITRA_OIDC_JWKS_URL: http://keycloak:8080/realms/arbitra/protocol/openid-connect/certs
     volumes: [storage:/data/storage]
     ports: ["8000:8000"]
     depends_on:
       db: { condition: service_healthy }
+
+  # Dev identity provider. Realm, client and demo users are imported from infra/keycloak.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin-dev-only}
+      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes: ["./infra/keycloak:/opt/keycloak/data/import:ro"]
+    ports: ["8080:8080"]
 
 volumes:
   pgdata:

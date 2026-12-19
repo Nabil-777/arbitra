@@ -2,8 +2,17 @@
 
 from __future__ import annotations
 
-from arbitra.ontology import EVENT_TO_REQUIRED_COVERAGE
+from arbitra.ontology import EVENT_TO_REQUIRED_COVERAGE, CoverageKey
 from arbitra.schemas import CanonicalClaim, EvidenceItem
+
+
+_COVERAGE_FR = {
+    CoverageKey.COLLISION_DAMAGE: "dommages collision",
+    CoverageKey.THIRD_PARTY_LIABILITY: "responsabilité civile",
+    CoverageKey.THEFT: "vol",
+    CoverageKey.GLASS: "bris de glace",
+    CoverageKey.WEATHER: "événements climatiques",
+}
 
 
 def run_policy_loader(claim: CanonicalClaim) -> list[EvidenceItem]:
@@ -15,7 +24,7 @@ def run_policy_loader(claim: CanonicalClaim) -> list[EvidenceItem]:
                 evidence_id="ev-policy-not-found",
                 source_type="contract",
                 source_ref=f"policies#{pol.policy_id}",
-                claim=f"Aucune police active trouvee pour l'identifiant {pol.policy_id}.",
+                claim=f"Aucune police active trouvée pour l'identifiant {pol.policy_id}.",
                 confidence=1.0,
                 attributes={"policy_id": pol.policy_id, "found": False},
             )
@@ -40,7 +49,7 @@ def run_policy_loader(claim: CanonicalClaim) -> list[EvidenceItem]:
             source_ref=f"policies#{pol.policy_id}",
             claim=(
                 f"Police {pol.policy_id} ({pol.product}) : garanties actives = "
-                f"{', '.join(cov_list) or 'aucune'}, franchise = {pol.deductible:.2f} {pol.currency}."
+                f"{', '.join(_COVERAGE_FR[c] for c in pol.coverages) or 'aucune'}, franchise = {pol.deductible:.2f} {pol.currency}."
             ),
             confidence=1.0,
             attributes={

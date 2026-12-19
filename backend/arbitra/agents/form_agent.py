@@ -22,7 +22,7 @@ def run_form_agent(
                 evidence_id="ev-form-incident-date",
                 source_type="form",
                 source_ref=f"{source_name}#/incident/date",
-                claim=f"La date du sinistre declaree est le {claim.incident_date.isoformat()}.",
+                claim=f"La date du sinistre déclarée est le {claim.incident_date.isoformat()}.",
                 confidence=1.0,
                 attributes={
                     "incident_date": claim.incident_date.isoformat(),
@@ -39,8 +39,8 @@ def run_form_agent(
             source_type="form",
             source_ref=f"{source_name}#/incident/type",
             claim=(
-                f"Type de sinistre normalise : '{claim.canonical_event_type.value}' "
-                f"(description : {claim.description or 'non renseignee'})."
+                f"Type de sinistre normalisé : '{claim.canonical_event_type.value}' "
+                f"(description : {claim.description or 'non renseignée'})."
             ),
             confidence=0.98 if type_consistent else 0.72,
             attributes={
@@ -65,7 +65,7 @@ def run_form_agent(
                 evidence_id="ev-form-estimated-amount",
                 source_type="form",
                 source_ref=f"{source_name}#/estimated_amount",
-                claim=f"Montant estime declare sur le formulaire : {claim.estimated_amount:.2f} {claim.currency}.",
+                claim=f"Montant estimé déclaré sur le formulaire : {claim.estimated_amount:.2f} {claim.currency}.",
                 confidence=1.0,
                 attributes={"estimated_amount": claim.estimated_amount, "currency": claim.currency},
             )
@@ -78,7 +78,7 @@ def run_form_agent(
                 source_type="form",
                 source_ref=f"{source_name}#/attachments",
                 claim=(
-                    "Pieces justificatives obligatoires absentes du dossier : "
+                    "Pièces justificatives obligatoires absentes du dossier : "
                     f"{', '.join(claim.missing_required_kinds)}."
                 ),
                 confidence=1.0,

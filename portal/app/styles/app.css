@@ -1,0 +1,208 @@
+/* Portal layout and page styles, expressed only in M3 color/shape/type roles. */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font: 400 14px/20px var(--md-ref-typeface-plain);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p { margin: 0; }
+a { color: var(--md-sys-color-primary); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Shell ---------- */
+.shell {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  grid-template-rows: 64px 1fr;
+  grid-template-areas: "bar bar" "rail main";
+  min-height: 100dvh;
+}
+.shell__bar { grid-area: bar; gap: 16px; }
+.shell__brand { color: var(--md-sys-color-primary); }
+.shell__tenant { color: var(--md-sys-color-on-surface-variant); }
+.shell__spacer { flex: 1; }
+.shell__user { display: grid; text-align: right; }
+.shell__role { color: var(--md-sys-color-on-surface-variant); }
+.md-nav-rail { grid-area: rail; }
+.shell__main {
+  grid-area: main;
+  min-width: 0;
+  padding: 24px;
+  background: var(--md-sys-color-surface-container-low);
+  border-top-left-radius: var(--md-sys-shape-corner-large);
+}
+
+/* ---------- Sign-in ---------- */
+.signin {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px;
+  background: var(--md-sys-color-surface-container);
+}
+.signin__panel { display: grid; gap: 16px; width: min(400px, 100%); padding: 32px; border-radius: var(--md-sys-shape-corner-extra-large); }
+.signin__brand { color: var(--md-sys-color-primary); }
+.signin__text { color: var(--md-sys-color-on-surface-variant); max-width: 44ch; }
+
+/* ---------- Route badge (M3 custom colors) ---------- */
+.route-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--md-sys-shape-corner-small);
+  white-space: nowrap;
+}
+.route-badge--fraud { background: var(--md-ext-fraud-container); color: var(--md-ext-on-fraud-container); }
+.route-badge--review { background: var(--md-ext-review-container); color: var(--md-ext-on-review-container); }
+.route-badge--auto { background: var(--md-ext-auto-container); color: var(--md-ext-on-auto-container); }
+
+.fraud-meter { display: inline-grid; grid-template-columns: 96px auto; align-items: center; gap: 12px; }
+.fraud-meter__value { font-variant-numeric: tabular-nums; color: var(--md-sys-color-on-surface-variant); }
+
+/* ---------- Queue ---------- */
+.queue { display: grid; gap: 16px; max-width: 1200px; }
+.queue__head { display: flex; align-items: baseline; gap: 16px; }
+.queue__count, .queue__empty { color: var(--md-sys-color-on-surface-variant); }
+.queue__empty { padding: 48px 0; max-width: 60ch; }
+.queue__table-wrap { padding: 0; overflow-x: auto; background: var(--md-sys-color-surface); }
+.queue__pager { display: flex; align-items: center; gap: 16px; }
+
+.claims-table { width: 100%; border-collapse: collapse; }
+.claims-table th {
+  padding: 16px;
+  text-align: left;
+  color: var(--md-sys-color-on-surface-variant);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  white-space: nowrap;
+}
+.claims-table th.num { text-align: right; }
+.claims-table td { padding: 12px 16px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.claims-table tbody tr:last-child td { border-bottom: 0; }
+.claims-table tbody tr { color: var(--md-sys-color-on-surface); }
+/* M3 hover state layer, applied as a row tint (a ::before on <tr> would become a table cell). */
+.claims-table tbody tr:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover) * 100%), transparent); }
+/* The whole row opens the claim; the link stays the single focus target. */
+.claims-table tbody tr { position: relative; }
+.claims-table__link { color: var(--md-sys-color-on-surface); text-decoration: none; }
+.claims-table__link::after { content: ""; position: absolute; inset: 0; }
+.claims-table__link:focus-visible { outline: none; }
+.claims-table tbody tr:has(.claims-table__link:focus-visible) { outline: 3px solid var(--md-sys-color-secondary); outline-offset: -3px; }
+.claims-table__decision { color: var(--md-sys-color-on-surface-variant); margin-left: 8px; }
+
+/* ---------- Claim detail ---------- */
+.claim { display: grid; gap: 24px; max-width: 1280px; }
+.claim__head { display: flex; align-items: flex-start; gap: 8px; }
+.claim__sub, .claim__pending { color: var(--md-sys-color-on-surface-variant); }
+.claim__grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.claim__main { display: grid; gap: 24px; min-width: 0; }
+
+.proposal { display: grid; gap: 16px; padding: 24px; border-radius: var(--md-sys-shape-corner-large); }
+.proposal__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.proposal__figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.proposal__figures .num { text-align: left; }
+.proposal__k { color: var(--md-sys-color-on-surface-variant); }
+.proposal__why { max-width: 72ch; }
+.proposal__basis-title { margin-top: 8px; color: var(--md-sys-color-on-surface-variant); }
+.proposal__basis { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.proposal__basis .md-chip { background: var(--md-sys-color-surface-container-low); }
+.proposal__signals { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 72ch; }
+
+.evidence { display: grid; gap: 16px; }
+.evidence__group { display: grid; gap: 8px; }
+.evidence__group-title { display: flex; align-items: center; gap: 8px; color: var(--md-sys-color-on-surface-variant); }
+.evidence__group-title .md-icon { font-size: 20px; }
+.evidence__list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.evidence__item {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  scroll-margin-top: 88px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.evidence__item:last-child { border-bottom: 0; }
+.evidence__item--cited { box-shadow: inset 4px 0 0 var(--md-sys-color-primary); }
+/* The portal's one orchestrated motion: a followed citation lights up its proof. */
+.evidence__item:target { animation: proof-found var(--md-sys-motion-duration-long2) var(--md-sys-motion-easing-emphasized-decelerate) 2 alternate; }
+@keyframes proof-found {
+  from { background: transparent; }
+  to { background: var(--md-sys-color-primary-container); }
+}
+.evidence__body { display: grid; gap: 4px; min-width: 0; }
+.evidence__claim { max-width: 72ch; overflow-wrap: anywhere; }
+.evidence__meta { color: var(--md-sys-color-on-surface-variant); }
+.evidence__cited {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+.evidence__thumb { flex: none; }
+.evidence__thumb img {
+  display: block;
+  width: 160px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container-high);
+}
+.clause {
+  margin: 4px 0 0;
+  max-width: 68ch;
+  font: 400 16px/26px var(--arb-typeface-contract);
+  color: var(--md-sys-color-on-surface);
+}
+
+.fold { padding: 0; background: var(--md-sys-color-surface); }
+.fold__summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  list-style: none;
+  cursor: pointer;
+  border-radius: inherit;
+}
+.fold__summary::-webkit-details-marker { display: none; }
+.fold__chevron { margin-left: auto; transition: transform var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard); }
+.fold[open] .fold__chevron { transform: rotate(180deg); }
+.trace { margin: 0; padding: 0 16px 16px 52px; display: grid; gap: 8px; }
+.trace__step { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; }
+.trace__note { grid-column: 1 / -1; color: var(--md-sys-color-on-surface-variant); }
+.trace__step--error .trace__note { color: var(--md-sys-color-error); }
+.letter {
+  margin: 0;
+  padding: 0 16px 16px 52px;
+  white-space: pre-wrap;
+  max-width: 80ch;
+  font: 400 15px/24px var(--arb-typeface-contract);
+}
+
+/* ---------- Review panel ---------- */
+.review { position: sticky; top: 24px; display: grid; gap: 16px; padding: 24px; border-radius: var(--md-sys-shape-corner-large); }
+.review__form { display: grid; gap: 16px; }
+.review__history { padding: 0; display: grid; gap: 12px; }
+.review__entry { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.review__meta, .review__note { color: var(--md-sys-color-on-surface-variant); }
+.review__ok { color: var(--md-ext-auto); }
+.review__error { color: var(--md-sys-color-error); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .claim__grid { grid-template-columns: 1fr; }
+  .review { position: static; }
+}
+@media (max-width: 720px) {
+  .shell { grid-template-columns: 1fr; grid-template-rows: 64px 1fr 80px; grid-template-areas: "bar" "main" "rail"; }
+  .md-nav-rail { flex-direction: row; justify-content: space-around; width: 100%; position: sticky; bottom: 0; }
+  .shell__main { border-radius: 0; padding: 16px; }
+  .shell__tenant, .shell__role { display: none; }
+  .proposal__figures { grid-template-columns: 1fr; }
+  .evidence__item { flex-direction: column; }
+  .evidence__thumb img { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+  .claims-table th:nth-child(3), .claims-table td:nth-child(3) { display: none; }
+}

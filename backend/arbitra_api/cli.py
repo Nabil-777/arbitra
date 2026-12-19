@@ -26,6 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("create-tenant")
     p.add_argument("--name", required=True)
     p.add_argument("--pack", required=True, help="insurer id of a policy pack")
+    p.add_argument("--id", help="fixed tenant UUID (to match an identity-provider attribute)")
 
     p = sub.add_parser("issue-key")
     p.add_argument("--tenant", required=True)
@@ -47,7 +48,10 @@ def main(argv: list[str] | None = None) -> int:
             if args.pack not in packs:
                 print(f"unknown pack {args.pack!r}; available: {', '.join(sorted(packs))}", file=sys.stderr)
                 return 2
-            tenant = Tenant(name=args.name, pack_id=args.pack)
+            if args.id and session.get(Tenant, args.id) is not None:
+                print(f"tenant {args.id} already exists", file=sys.stderr)
+                return 2
+            tenant = Tenant(name=args.name, pack_id=args.pack, **({"id": args.id} if args.id else {}))
             session.add(tenant)
             session.flush()
             key, token = issue_key(session, tenant, "admin")

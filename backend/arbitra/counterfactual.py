@@ -27,8 +27,8 @@ def compute_counterfactuals(
     scenarios: list[tuple[str, list[str]]] = [
         ("Sans le devis PDF complet", pdf_ids),
         ("Sans la date du devis seul", [eid for eid in ("ev-pdf-estimate-date",) if eid in by_id]),
-        ("Sans le montant declare (formulaire)", [eid for eid in ("ev-form-estimated-amount",) if eid in by_id]),
-        ("Sans les photos vehicule", img_ids),
+        ("Sans le montant déclaré (formulaire)", [eid for eid in ("ev-form-estimated-amount",) if eid in by_id]),
+        ("Sans les photos véhicule", img_ids),
     ]
 
     results: list[dict[str, Any]] = []

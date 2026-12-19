@@ -119,7 +119,7 @@ def run_audio_agent(
                         evidence_id=f"ev-audio-error-{idx}",
                         source_type="audio",
                         source_ref=fname,
-                        claim=f"Echec lecture en-tete WAV sur {fname} ({type(exc).__name__}).",
+                        claim=f"Échec lecture en-tete WAV sur {fname} ({type(exc).__name__}).",
                         confidence=1.0,
                         attributes={"error": ErrorState.EXTRACTION_FAILED.value, "usable": False},
                     )
@@ -169,7 +169,7 @@ def run_audio_agent(
                     source_ref=fname,
                     claim=(
                         f"Declaration audio FNOL ({fname}) transcrite ({mode}) : "
-                        f"evenement='{inferred_event}', zones={zones or ['unknown']}."
+                        f"événement='{inferred_event}', zones={zones or ['unknown']}."
                     ),
                     confidence=0.84,
                     attributes={
