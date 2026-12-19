@@ -12,6 +12,7 @@ ENV NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 FROM quay.io/keycloak/keycloak:26.4 AS keycloak
+COPY infra/keycloak/themes/arbitra /opt/keycloak/themes/arbitra
 RUN /opt/keycloak/bin/kc.sh build --db=dev-file --http-relative-path=/auth
 
 FROM caddy:2 AS caddy

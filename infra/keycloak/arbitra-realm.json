@@ -2,6 +2,7 @@
   "realm": "arbitra",
   "enabled": true,
   "displayName": "Arbitra",
+  "loginTheme": "arbitra",
   "sslRequired": "external",
   "loginWithEmailAllowed": true,
   "bruteForceProtected": true,
@@ -10,7 +11,9 @@
   "internationalizationEnabled": true,
   "supportedLocales": [
     "fr",
-    "en"
+    "en",
+    "ar",
+    "ary"
   ],
   "defaultLocale": "fr",
   "roles": {
