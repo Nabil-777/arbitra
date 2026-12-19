@@ -1,0 +1,45 @@
+# Moroccan Insurance & Data Privacy Regulatory Layer
+# Sources: Bulletin Officiel du Royaume du Maroc — Loi n° 17-99 & Loi n° 09-08.
+id: ma
+country: MA
+name: Cadre réglementaire marocain (Assurances & Données personnelles)
+texts:
+  - code: Loi 17-99
+    title: Code des Assurances (Dahir n° 1-02-238)
+    authority: ACAPS
+    rules:
+      - article: Art. 20
+        topic: declaration_deadline
+        summary: L'assuré doit déclarer tout sinistre dès qu'il en a connaissance et au plus tard dans les 5 jours ouvrés (sauf cas fortuit ou force majeure).
+        declaration_max_days: 5
+        enforcement: advisory_flag
+      - article: Art. 30
+        topic: intentional_misrepresentation
+        summary: Toute réticence ou fausse déclaration intentionnelle de la part de l'assuré entraîne la nullité du contrat lorsqu'elle change l'objet du risque.
+        enforcement: human_fraud_review
+      - article: Art. 36
+        topic: prescription
+        summary: Toutes actions dérivant d'un contrat d'assurance sont prescrites par deux (2) ans à compter de l'événement qui y donne naissance.
+        prescription_years: 2
+        enforcement: reference
+      - article: Art. 120
+        topic: mandatory_motor_rc
+        summary: Toute personne physique ou morale dont la responsabilité civile peut être engagée en raison de dommages causés par un véhicule terrestre à moteur doit être couverte par une assurance.
+        enforcement: reference
+
+  - code: Loi 09-08
+    title: Protection des personnes physiques à l'égard du traitement des données à caractère personnel
+    authority: CNDP
+    rules:
+      - article: Art. 3
+        topic: data_minimization
+        summary: Les données collectées doivent être adéquates, pertinentes et non excessives au regard des finalités de gestion du sinistre.
+        enforcement: architecture
+      - article: Art. 7-9
+        topic: data_subject_rights
+        summary: Droit d'accès, de rectification et d'opposition/effacement des données personnelles et pièces justificatives (implémenté via DELETE /v1/claims/{id}).
+        enforcement: api_erasure
+      - article: Art. 23-24
+        topic: security_confidentiality
+        summary: Isolation stricte par assureur (tenant), chiffrement des identifiants API (SHA-256) et empreintes perceptuelles cloisonnées par compagnie.
+        enforcement: tenant_isolation
