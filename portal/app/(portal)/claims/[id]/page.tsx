@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PhotoEvidenceViewer } from "@/components/PhotoEvidenceViewer";
 import { FraudMeter, RouteBadge } from "@/components/RouteBadge";
 import { ReviewPanel } from "@/components/ReviewPanel";
 import { ApiError, api } from "@/lib/api";
@@ -15,6 +16,7 @@ import {
   resolveCitation,
 } from "@/lib/format";
 import { getMessages, type Locale } from "@/lib/i18n";
+import { getSaasMessages } from "@/lib/i18n-saas";
 import { getLocale } from "@/lib/locale.server";
 import type { ClaimDetail, Evidence, EvidenceBundle } from "@/lib/types";
 
@@ -224,19 +226,21 @@ function EvidenceItem({
   locale: Locale;
 }) {
   const m = getMessages(locale);
+  const sm = getSaasMessages(locale);
   const file = fileForEvidence(ev, claim.files);
   const isClause = ev.source_type === "contract";
   const clauseBody = isClause ? ev.claim.replace(/^Clause [^:]+:\s*/, "") : null;
   return (
     <li id={anchorId(ev.evidence_id)} className={`evidence__item${cited ? " evidence__item--cited" : ""}`}>
       {ev.source_type === "image" && file && (
-        <a href={fileUrl(claim.id, file.id)} target="_blank" rel="noreferrer" className="evidence__thumb" aria-label={m.claim.openFile(file.original_name)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={fileUrl(claim.id, file.id)} alt={m.claim.photoAlt(file.original_name)} loading="lazy" />
-          <span className="evidence__thumb-badge" aria-hidden>
-            <span className="md-icon">open_in_new</span>
-          </span>
-        </a>
+        <PhotoEvidenceViewer
+          src={fileUrl(claim.id, file.id)}
+          overlaySrc={`${fileUrl(claim.id, file.id)}/overlay`}
+          alt={m.claim.photoAlt(file.original_name)}
+          originalName={file.original_name}
+          attributes={ev.attributes}
+          labels={sm.photo}
+        />
       )}
       <div className="evidence__body">
         <p className="md-title-small">

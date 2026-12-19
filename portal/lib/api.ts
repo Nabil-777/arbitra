@@ -1,7 +1,21 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import type { ClaimDetail, ClaimSummary, EvidenceBundle, Me, Pack, QueueStats } from "./types";
+import type {
+  AnalyticsData,
+  ApiKeyCreated,
+  ApiKeyItem,
+  AuditEventItem,
+  ClaimDetail,
+  ClaimSummary,
+  EvidenceBundle,
+  Me,
+  Pack,
+  PolicyItem,
+  QueueStats,
+  WebhookCreated,
+  WebhookItem,
+} from "./types";
 
 const API = process.env.ARBITRA_API_URL ?? "http://localhost:8000";
 
@@ -58,4 +72,32 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
+  analytics: () => json<AnalyticsData>("/v1/analytics"),
+  policies: () => json<PolicyItem[]>("/v1/policies"),
+  audit: (limit = 40, offset = 0) =>
+    json<{ items: AuditEventItem[]; total: number; limit: number; offset: number }>(
+      `/v1/audit?limit=${limit}&offset=${offset}`,
+    ),
+  keys: () => json<ApiKeyItem[]>("/v1/keys"),
+  createKey: (body: { name: string; scopes?: string[] }) =>
+    json<ApiKeyCreated>("/v1/keys", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  revokeKey: async (id: string) => {
+    const res = await apiFetch(`/v1/keys/${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!res.ok) throw new ApiError(res.status, "Failed to revoke API key");
+  },
+  webhooks: () => json<WebhookItem[]>("/v1/webhooks"),
+  createWebhook: (body: { url: string; events: string[] }) =>
+    json<WebhookCreated>("/v1/webhooks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  deleteWebhook: async (id: string) => {
+    const res = await apiFetch(`/v1/webhooks/${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!res.ok) throw new ApiError(res.status, "Failed to delete webhook");
+  },
 };

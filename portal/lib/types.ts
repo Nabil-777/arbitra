@@ -102,11 +102,125 @@ export interface Me {
   scopes: string[];
 }
 
+export interface RegulatoryRule {
+  article: string;
+  topic: string;
+  summary: string;
+  enforcement?: string;
+}
+
+export interface RegulatoryText {
+  code: string;
+  title: string;
+  authority?: string;
+  rules: RegulatoryRule[];
+}
+
+export interface RegulatoryFramework {
+  id: string;
+  country: string;
+  name: string;
+  texts: RegulatoryText[];
+}
+
 export interface Pack {
   insurer_id: string;
   name: string;
+  country?: string;
   currency: string;
+  coverage_labels?: Record<string, string>;
   clauses: Record<string, string>;
   exclusions: Record<string, string>;
+  required_documents?: Record<string, string[]>;
   thresholds: { fraud_review: number; ambiguity: number; severity_moderate: number; severity_severe: number };
+  regulatory?: RegulatoryFramework | null;
+}
+
+export interface PolicyItem {
+  policy_id: string;
+  product: string;
+  effective_from: string;
+  effective_to: string;
+  coverage: string[];
+  deductible: number;
+}
+
+export interface VisionDetection {
+  label: string;
+  confidence: number;
+  bbox: [number, number, number, number];
+}
+
+export interface ModelMetrics {
+  model: string;
+  dataset: string;
+  train_images: number;
+  val_images: number;
+  box_mAP50: number;
+  mask_mAP50: number;
+  precision: number;
+  recall: number;
+  measured_cpu_latency_mean_ms: number;
+  measured_cpu_latency_p95_ms: number;
+  weights_size_mb: number;
+  per_class_box_ap50: Record<string, number>;
+}
+
+export interface AnalyticsData {
+  total_claims: number;
+  decided_claims: number;
+  reviewed_claims: number;
+  in_progress_claims: number;
+  failed_claims: number;
+  routes: { automatic: number; human_review: number; fraud_review: number };
+  decisions: { covered: number; not_covered: number; undetermined: number };
+  automation_rate: number;
+  fraud_flag_rate: number;
+  avg_fraud_score: number | null;
+  avg_duration_ms: number | null;
+  total_eligible_amount: number;
+  total_approved_amount: number;
+  currency: string;
+  human_agreement_rate: number | null;
+  overrides_count: number;
+  step_latencies: Record<string, number>;
+  model_metrics: ModelMetrics | null;
+  regulatory: RegulatoryFramework | null;
+}
+
+export interface AuditEventItem {
+  id: number;
+  actor: string;
+  action: string;
+  claim_id: string | null;
+  detail: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ApiKeyItem {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  revoked_at: string | null;
+  last_used_at: string | null;
+  created_at: string;
+}
+
+export interface ApiKeyCreated extends ApiKeyItem {
+  token: string;
+}
+
+export interface WebhookItem {
+  id: string;
+  url: string;
+  events: string[];
+  active: boolean;
+  last_status: number | null;
+  last_triggered_at: string | null;
+  created_at: string;
+}
+
+export interface WebhookCreated extends WebhookItem {
+  secret: string;
 }

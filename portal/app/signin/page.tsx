@@ -58,9 +58,11 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
             <p className="signin__demo-title md-label-large">{m.signin.demoTitle}</p>
             <p>{m.signin.demoSubtitle}</p>
             <dl>
-              <dt>Nord Assurances</dt>
+              <dt>Nord · Gestionnaire</dt>
               <dd><code dir="ltr">reviewer.nord</code> / <code dir="ltr">nord-dev-2026</code></dd>
-              <dt>Sud Mutuelle</dt>
+              <dt>Nord · Admin</dt>
+              <dd><code dir="ltr">admin.nord</code> / <code dir="ltr">nord-dev-2026</code></dd>
+              <dt>Sud · Gestionnaire</dt>
               <dd><code dir="ltr">reviewer.sud</code> / <code dir="ltr">sud-dev-2026</code></dd>
             </dl>
           </div>

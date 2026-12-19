@@ -317,7 +317,8 @@
   transform-origin: right top;
 }
 .md-field__input:focus + .md-field__label,
-.md-field__input:not(:placeholder-shown) + .md-field__label {
+.md-field__input:not(:placeholder-shown) + .md-field__label,
+.md-field__label--pinned {
   top: 0;
   transform: translateY(-50%) scale(0.75);
   font-weight: 500;
@@ -422,6 +423,54 @@
   border-radius: 1px;
   background: var(--md-sys-color-on-surface-variant);
   opacity: 0.65;
+}
+
+/* ---------- FAB (M3 Primary Container FAB inside nav rail) ---------- */
+.md-fab {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  box-shadow: var(--md-sys-elevation-2);
+  text-decoration: none;
+  transition:
+    box-shadow var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard),
+    transform var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized-decelerate);
+}
+.md-fab:hover { box-shadow: var(--md-sys-elevation-3); }
+.md-nav-rail__sep {
+  width: 36px;
+  height: 1px;
+  margin: 4px 0;
+  background: var(--md-sys-color-outline-variant);
+}
+
+/* ---------- Dialog / Modal (M3) ---------- */
+.md-dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--md-sys-color-scrim) 52%, transparent);
+  backdrop-filter: blur(4px);
+}
+.md-dialog {
+  width: min(920px, 100%);
+  max-height: calc(100dvh - 48px);
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  box-shadow: var(--md-sys-elevation-3);
+  overflow: auto;
 }
 
 /* ---------- Snackbar ---------- */

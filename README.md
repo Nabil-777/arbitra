@@ -116,11 +116,12 @@ fills both insurers with representative claims.
 ## Roadmap
 
 - [x] Insurer-agnostic engine, policy packs, multi-currency
-- [x] SaaS API: tenants, scoped API keys, PostgreSQL, async processing, audit, erasure
-- [ ] Queue worker (replace in-process background tasks), S3 storage, DB migrations (Alembic)
-- [x] Reviewer portal (Next.js, Material Design 3) with Keycloak SSO / RBAC per insurer
-- [ ] Moroccan regulatory layer (Loi 17-99, Loi 09-08 / CNDP) — rules sourced from official texts
-- [ ] Evaluation dashboard: precision/recall on a labelled benchmark
+- [x] SaaS API: tenants, scoped API keys, PostgreSQL, async processing, audit, erasure, HMAC-SHA256 webhooks
+- [x] Production storage & schema tooling: Alembic migrations (`backend/migrations/`), S3/MinIO storage adapter, GitHub Actions CI
+- [x] Reviewer portal (Next.js, Material Design 3) with custom M3 Keycloak SSO theme, FR/EN/AR/Darija RTL, live claim submission, YOLO photo inspector, and Admin Console
+- [x] Moroccan regulatory layer (`packs/regulatory/ma.yaml`: Loi 17-99 / ACAPS & Loi 09-08 / CNDP)
+- [x] Analytics & evaluation dashboard (`/dashboard`: automation/agreement KPIs, step latencies, VehiDE model metrics)
+- [ ] Dedicated distributed queue worker (Redis/Celery) replacing in-process FastAPI background tasks
 
 ## Data & models
 

@@ -4,6 +4,7 @@ import { NavRail } from "@/components/NavRail";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { api } from "@/lib/api";
 import { getMessages } from "@/lib/i18n";
+import { getSaasMessages } from "@/lib/i18n-saas";
 import { getLocale } from "@/lib/locale.server";
 
 function initials(name: string): string {
@@ -20,7 +21,11 @@ function initials(name: string): string {
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const [me, stats, locale] = await Promise.all([api.me(), api.stats(), getLocale()]);
   const m = getMessages(locale);
+  const sm = getSaasMessages(locale);
   const canReview = me.scopes.includes("reviews:write");
+  const canSubmit = me.scopes.includes("claims:write");
+  const isAdmin = me.scopes.includes("policies:write");
+  const roleLabel = isAdmin ? sm.admin.roleAdmin : canReview ? m.roleReviewer : m.roleViewer;
   const fullName = me.display_name ?? me.name;
 
   return (
@@ -40,7 +45,7 @@ export default async function PortalLayout({ children }: { children: React.React
         <div className="shell__account">
           <span className="md-label-large shell__user">
             {fullName}
-            <span className="md-body-small shell__role">{canReview ? m.roleReviewer : m.roleViewer}</span>
+            <span className="md-body-small shell__role">{roleLabel}</span>
           </span>
           <span className="md-avatar shell__avatar" aria-hidden>
             {initials(fullName)}
@@ -53,7 +58,7 @@ export default async function PortalLayout({ children }: { children: React.React
           </button>
         </form>
       </header>
-      <NavRail stats={stats} locale={locale} />
+      <NavRail stats={stats} locale={locale} canSubmit={canSubmit} />
       <main className="shell__main">{children}</main>
     </div>
   );
