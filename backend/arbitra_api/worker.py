@@ -39,7 +39,8 @@ def serve(settings: Settings | None = None) -> None:
         sys.exit(2)
 
     engine = make_engine(settings.database_url)
-    Base.metadata.create_all(engine)
+    if settings.auto_create_schema:
+        Base.metadata.create_all(engine)
     session_factory = make_session_factory(engine)
     packs = discover_packs(settings.packs_dir)
     storage: Storage = (

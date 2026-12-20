@@ -261,7 +261,10 @@ def get_file(
     record = next((f for f in claim.files if f.id == file_id), None)
     if record is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "file not found")
-    path = request.app.state.storage.claim_dir(claim.tenant_id, claim.id) / record.stored_name
+    path = (
+        request.app.state.storage.ensure_local(claim.tenant_id, claim.id, [record.stored_name])
+        / record.stored_name
+    )
     if not path.is_file():
         raise HTTPException(status.HTTP_410_GONE, "file no longer stored")
     suffix = path.suffix.lower()
@@ -288,7 +291,10 @@ def get_file_overlay(
     record = next((f for f in claim.files if f.id == file_id), None)
     if record is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "file not found")
-    path = request.app.state.storage.claim_dir(claim.tenant_id, claim.id) / record.stored_name
+    path = (
+        request.app.state.storage.ensure_local(claim.tenant_id, claim.id, [record.stored_name])
+        / record.stored_name
+    )
     if not path.is_file():
         raise HTTPException(status.HTTP_410_GONE, "file no longer stored")
     if path.suffix.lower() not in _INLINE_TYPES:

@@ -82,7 +82,9 @@ def process_claim(proc: Processor, claim_id: str) -> None:
         try:
             if pack is None:
                 raise RuntimeError(f"no policy pack loaded for tenant pack_id={tenant and tenant.pack_id}")
-            claim_dir = proc.storage.claim_dir(claim.tenant_id, claim.id)
+            claim_dir = proc.storage.ensure_local(
+                claim.tenant_id, claim.id, [f.stored_name for f in claim.files]
+            )
             base_opts = proc.options or PipelineOptions()
             opts = PipelineOptions(
                 vision=base_opts.vision,

@@ -60,6 +60,8 @@ class StoredFile:
 class Storage(Protocol):
     def claim_dir(self, tenant_id: str, claim_id: str) -> Path: ...
 
+    def ensure_local(self, tenant_id: str, claim_id: str, filenames: list[str] | None = None) -> Path: ...
+
     def save(self, tenant_id: str, claim_id: str, index: int, name: str, stream: BinaryIO) -> StoredFile: ...
 
     def delete_claim(self, tenant_id: str, claim_id: str) -> None: ...
@@ -82,6 +84,9 @@ class LocalStorage:
             if not re.fullmatch(r"[0-9a-f-]{36}", part):
                 raise ValueError("invalid identifier")
         return self.root / tenant_id / claim_id
+
+    def ensure_local(self, tenant_id: str, claim_id: str, filenames: list[str] | None = None) -> Path:
+        return self.claim_dir(tenant_id, claim_id)
 
     def save(self, tenant_id: str, claim_id: str, index: int, name: str, stream: BinaryIO) -> StoredFile:
         original = _safe_original(name)
@@ -153,6 +158,25 @@ class S3Storage(LocalStorage):
     def _key(self, tenant_id: str, claim_id: str, filename: str) -> str:
         prefix = f"{self.prefix}/" if self.prefix else ""
         return f"{prefix}{tenant_id}/{claim_id}/{filename}"
+
+    def ensure_local(self, tenant_id: str, claim_id: str, filenames: list[str] | None = None) -> Path:
+        target_dir = self.claim_dir(tenant_id, claim_id)
+        if filenames is None:
+            prefix = self._key(tenant_id, claim_id, "")
+            resp = self._s3.list_objects_v2(Bucket=self.bucket, Prefix=prefix)
+            names = [Path(obj["Key"]).name for obj in resp.get("Contents", []) if obj.get("Key")]
+        else:
+            names = [Path(name).name for name in filenames if name]
+        for name in names:
+            local_path = target_dir / name
+            if local_path.is_file():
+                continue
+            target_dir.mkdir(parents=True, exist_ok=True)
+            try:
+                self._s3.download_file(self.bucket, self._key(tenant_id, claim_id, name), str(local_path))
+            except Exception:  # noqa: BLE001 - missing object surfaces cleanly downstream as 410 / missing file
+                local_path.unlink(missing_ok=True)
+        return target_dir
 
     def save(self, tenant_id: str, claim_id: str, index: int, name: str, stream: BinaryIO) -> StoredFile:
         stored = super().save(tenant_id, claim_id, index, name, stream)

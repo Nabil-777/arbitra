@@ -42,6 +42,8 @@ class Settings:
     # Optional Redis queue for distributed worker mode (falls back to FastAPI BackgroundTasks).
     redis_url: str | None = field(default_factory=lambda: os.getenv("ARBITRA_REDIS_URL") or None)
     redis_queue_key: str = field(default_factory=lambda: os.getenv("ARBITRA_REDIS_QUEUE_KEY", "arbitra:claims:queue"))
+    # Set ARBITRA_AUTO_CREATE_SCHEMA=0 in production to manage schema strictly via Alembic.
+    auto_create_schema: bool = field(default_factory=lambda: os.getenv("ARBITRA_AUTO_CREATE_SCHEMA", "1") != "0")
 
 
 def get_settings() -> Settings:

@@ -32,8 +32,9 @@ def create_app(
 ) -> FastAPI:
     settings = settings or get_settings()
     engine = make_engine(settings.database_url)
-    # Dev convenience; production schema changes go through migrations.
-    Base.metadata.create_all(engine)
+    # Dev convenience; set ARBITRA_AUTO_CREATE_SCHEMA=0 in production to run strictly via Alembic.
+    if settings.auto_create_schema:
+        Base.metadata.create_all(engine)
     session_factory = make_session_factory(engine)
     loaded_packs = packs if packs is not None else discover_packs(settings.packs_dir)
     storage: Storage = (

@@ -70,27 +70,33 @@ def _deliver_one(
         except OSError:
             pass
 
-    ts = str(int(time.time()))
-    req = urllib.request.Request(
-        url,
-        data=body,
-        method="POST",
-        headers={
-            "Content-Type": "application/json",
-            "User-Agent": "Arbitra-Webhooks/1.0",
-            "X-Arbitra-Event": event,
-            "X-Arbitra-Timestamp": ts,
-            "X-Arbitra-Signature": sign_payload(secret, ts, body),
-        },
-    )
     status_code = 0
-    try:
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            status_code = int(resp.status)
-    except urllib.error.HTTPError as exc:
-        status_code = int(exc.code)
-    except Exception as exc:  # noqa: BLE001 - best-effort delivery
-        log.warning("webhook %s delivery failed: %s", webhook_id, exc)
+    for delay in (0.0, 1.0, 3.0):
+        if delay:
+            time.sleep(delay)
+        ts = str(int(time.time()))
+        req = urllib.request.Request(
+            url,
+            data=body,
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "User-Agent": "Arbitra-Webhooks/1.0",
+                "X-Arbitra-Event": event,
+                "X-Arbitra-Timestamp": ts,
+                "X-Arbitra-Signature": sign_payload(secret, ts, body),
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                status_code = int(resp.status)
+        except urllib.error.HTTPError as exc:
+            status_code = int(exc.code)
+        except Exception as exc:  # noqa: BLE001 - best-effort delivery with retry
+            status_code = 0
+            log.warning("webhook %s delivery attempt failed: %s", webhook_id, exc)
+        if 200 <= status_code < 500 and status_code != 429:
+            break
 
     with session_factory() as session:
         hook = session.get(Webhook, webhook_id)

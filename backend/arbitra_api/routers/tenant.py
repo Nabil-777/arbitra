@@ -245,6 +245,15 @@ def analytics(
 # ---- Audit Trail ---------------------------------------------------------------------
 
 
+_ADMIN_AUDIT_ACTIONS = (
+    "api_key.created",
+    "api_key.revoked",
+    "webhook.created",
+    "webhook.deleted",
+    "policies.upserted",
+)
+
+
 @router.get("/audit", response_model=AuditPage, summary="Append-only audit trail for this tenant")
 def list_audit(
     action: str | None = None,
@@ -254,6 +263,8 @@ def list_audit(
     session: Session = Depends(get_session),
 ) -> AuditPage:
     filters = [AuditEvent.tenant_id == principal.tenant.id]
+    if Scope.POLICIES_WRITE.value not in principal.scopes:
+        filters.append(AuditEvent.action.notin_(_ADMIN_AUDIT_ACTIONS))
     if action:
         filters.append(AuditEvent.action == action)
     total = session.scalar(select(func.count()).select_from(AuditEvent).where(*filters)) or 0
