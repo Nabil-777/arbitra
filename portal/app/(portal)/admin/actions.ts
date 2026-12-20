@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiError, api } from "@/lib/api";
+import { getSaasMessages } from "@/lib/i18n-saas";
+import { getLocale } from "@/lib/locale.server";
 
 export interface KeyCreateState {
   ok: boolean;
@@ -16,15 +18,16 @@ export interface WebhookCreateState {
 }
 
 export async function createApiKeyAction(_prev: KeyCreateState, form: FormData): Promise<KeyCreateState> {
+  const km = getSaasMessages(await getLocale()).admin.keys;
   const name = String(form.get("name") ?? "").trim();
   const scopes = form.getAll("scopes").map(String).filter(Boolean);
-  if (!name) return { ok: false, error: "Name is required.", token: null };
+  if (!name) return { ok: false, error: km.errNameRequired, token: null };
   try {
     const created = await api.createKey({ name, scopes: scopes.length ? scopes : undefined });
     revalidatePath("/admin");
     return { ok: true, error: null, token: created.token };
   } catch (err) {
-    return { ok: false, error: err instanceof ApiError ? err.message : "Failed to create key.", token: null };
+    return { ok: false, error: err instanceof ApiError ? err.message : km.errCreateFailed, token: null };
   }
 }
 
@@ -36,15 +39,16 @@ export async function revokeApiKeyAction(form: FormData): Promise<void> {
 }
 
 export async function createWebhookAction(_prev: WebhookCreateState, form: FormData): Promise<WebhookCreateState> {
+  const wm = getSaasMessages(await getLocale()).admin.webhooks;
   const url = String(form.get("url") ?? "").trim();
   const events = form.getAll("events").map(String).filter(Boolean);
-  if (!url || !events.length) return { ok: false, error: "URL and at least one event are required.", secret: null };
+  if (!url || !events.length) return { ok: false, error: wm.errUrlEventsRequired, secret: null };
   try {
     const created = await api.createWebhook({ url, events });
     revalidatePath("/admin");
     return { ok: true, error: null, secret: created.secret };
   } catch (err) {
-    return { ok: false, error: err instanceof ApiError ? err.message : "Failed to create webhook.", secret: null };
+    return { ok: false, error: err instanceof ApiError ? err.message : wm.errCreateFailed, secret: null };
   }
 }
 

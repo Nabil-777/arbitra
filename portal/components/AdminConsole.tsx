@@ -48,6 +48,30 @@ export function AdminConsole({ isAdmin, keys, webhooks, pack, audit, locale }: P
     }
   }
 
+  function exportAuditCsv() {
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const header = ["id", "created_at", "actor", "action", "claim_id", "detail"].join(",");
+    const rows = audit.map((ev) =>
+      [
+        String(ev.id),
+        ev.created_at,
+        ev.actor,
+        ev.action,
+        ev.claim_id ?? "",
+        JSON.stringify(ev.detail ?? {}),
+      ]
+        .map(esc)
+        .join(","),
+    );
+    const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `arbitra-audit-${pack.insurer_id}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="page-stack">
       {!isAdmin && (
@@ -158,7 +182,12 @@ export function AdminConsole({ isAdmin, keys, webhooks, pack, audit, locale }: P
                       {isAdmin && (
                         <td className="num">
                           {!k.revoked_at && (
-                            <form action={revokeApiKeyAction}>
+                            <form
+                              action={revokeApiKeyAction}
+                              onSubmit={(e) => {
+                                if (!window.confirm(am.keys.confirmRevoke)) e.preventDefault();
+                              }}
+                            >
                               <input type="hidden" name="id" value={k.id} />
                               <button type="submit" className="md-button md-button--text md-state">
                                 {am.keys.revokeBtn}
@@ -246,7 +275,12 @@ export function AdminConsole({ isAdmin, keys, webhooks, pack, audit, locale }: P
                     </p>
                   </div>
                   {isAdmin && (
-                    <form action={deleteWebhookAction}>
+                    <form
+                      action={deleteWebhookAction}
+                      onSubmit={(e) => {
+                        if (!window.confirm(am.webhooks.confirmDelete)) e.preventDefault();
+                      }}
+                    >
                       <input type="hidden" name="id" value={h.id} />
                       <button type="submit" className="md-icon-button md-state" aria-label={am.webhooks.deleteBtn} title={am.webhooks.deleteBtn}>
                         <span className="md-icon" aria-hidden>delete</span>
@@ -315,9 +349,17 @@ export function AdminConsole({ isAdmin, keys, webhooks, pack, audit, locale }: P
 
       {tab === "audit" && (
         <section className="md-card md-card--outlined dash-panel">
-          <div>
-            <h2 className="md-title-medium">{am.audit.title}</h2>
-            <p className="md-body-small claim__sub">{am.audit.subtitle}</p>
+          <div className="proposal__top">
+            <div>
+              <h2 className="md-title-medium">{am.audit.title}</h2>
+              <p className="md-body-small claim__sub">{am.audit.subtitle}</p>
+            </div>
+            {audit.length > 0 && (
+              <button type="button" className="md-button md-button--outlined md-state" onClick={exportAuditCsv}>
+                <span className="md-icon" aria-hidden>download</span>
+                {am.audit.exportCsv}
+              </button>
+            )}
           </div>
           {audit.length === 0 ? (
             <p className="md-body-medium claim__sub">{am.audit.empty}</p>

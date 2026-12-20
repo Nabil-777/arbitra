@@ -24,14 +24,21 @@ export function ReviewPanel({ claimId, canReview, suggestedAmount, currency, rev
   const [decision, setDecision] = useState<"covered" | "not_covered" | null>(null);
   const [amount, setAmount] = useState(suggestedAmount > 0 ? String(suggestedAmount) : "");
   const [comment, setComment] = useState("");
+  const [shownState, setShownState] = useState<ReviewState>(INITIAL);
 
   useEffect(() => {
+    setShownState(state);
     if (state.ok) {
       setDecision(null);
       setAmount(suggestedAmount > 0 ? String(suggestedAmount) : "");
       setComment("");
     }
   }, [state, suggestedAmount]);
+
+  // Clear stale server-rendered validation errors if the user switches UI language.
+  useEffect(() => {
+    setShownState(INITIAL);
+  }, [locale]);
 
   const showResetChip =
     decision === "covered" && suggestedAmount > 0 && amount.trim() !== String(suggestedAmount);
@@ -116,7 +123,7 @@ export function ReviewPanel({ claimId, canReview, suggestedAmount, currency, rev
                   placeholder=" "
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  aria-invalid={Boolean(state.fieldErrors?.final_amount)}
+                  aria-invalid={Boolean(shownState.fieldErrors?.final_amount)}
                   aria-describedby="amount-help"
                 />
                 <label htmlFor="review-amount" className="md-field__label">
@@ -129,14 +136,14 @@ export function ReviewPanel({ claimId, canReview, suggestedAmount, currency, rev
               <div className="md-field__footer">
                 <span
                   id="amount-help"
-                  className={`md-body-small md-field__support${state.fieldErrors?.final_amount ? " md-field__support--error" : ""}`}
+                  className={`md-body-small md-field__support${shownState.fieldErrors?.final_amount ? " md-field__support--error" : ""}`}
                 >
-                  {state.fieldErrors?.final_amount && (
+                  {shownState.fieldErrors?.final_amount && (
                     <span className="md-icon" aria-hidden>
                       error
                     </span>
                   )}
-                  {state.fieldErrors?.final_amount ?? m.amountHelp}
+                  {shownState.fieldErrors?.final_amount ?? m.amountHelp}
                 </span>
               </div>
               {showResetChip && (
@@ -164,7 +171,7 @@ export function ReviewPanel({ claimId, canReview, suggestedAmount, currency, rev
                 placeholder=" "
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                aria-invalid={Boolean(state.fieldErrors?.comment)}
+                aria-invalid={Boolean(shownState.fieldErrors?.comment)}
                 aria-describedby="comment-help"
               />
               <label htmlFor="review-comment" className="md-field__label">
@@ -174,14 +181,14 @@ export function ReviewPanel({ claimId, canReview, suggestedAmount, currency, rev
             <div className="md-field__footer">
               <span
                 id="comment-help"
-                className={`md-body-small md-field__support${state.fieldErrors?.comment ? " md-field__support--error" : ""}`}
+                className={`md-body-small md-field__support${shownState.fieldErrors?.comment ? " md-field__support--error" : ""}`}
               >
-                {state.fieldErrors?.comment && (
+                {shownState.fieldErrors?.comment && (
                   <span className="md-icon" aria-hidden>
                     error
                   </span>
                 )}
-                {state.fieldErrors?.comment ?? m.reasonHelp}
+                {shownState.fieldErrors?.comment ?? m.reasonHelp}
               </span>
               <span className="md-body-small md-field__counter">
                 {comment.length}/{MAX_COMMENT}
@@ -200,15 +207,15 @@ export function ReviewPanel({ claimId, canReview, suggestedAmount, currency, rev
             {pending ? m.submitting : m.submit}
           </button>
 
-          {state.message && (
+          {shownState.message && (
             <div
               role="status"
-              className={`md-banner md-body-medium ${state.ok ? "md-banner--ok" : "md-banner--error"}`}
+              className={`md-banner md-body-medium ${shownState.ok ? "md-banner--ok" : "md-banner--error"}`}
             >
               <span className="md-icon" aria-hidden>
-                {state.ok ? "task_alt" : "error"}
+                {shownState.ok ? "task_alt" : "error"}
               </span>
-              <span>{state.message}</span>
+              <span>{shownState.message}</span>
             </div>
           )}
         </form>

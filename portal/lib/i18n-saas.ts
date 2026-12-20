@@ -94,6 +94,9 @@ export interface SaasMessages {
       copyBtn: string;
       copiedBtn: string;
       revokeBtn: string;
+      confirmRevoke: string;
+      errNameRequired: string;
+      errCreateFailed: string;
       revokedBadge: string;
       activeBadge: string;
       empty: string;
@@ -114,6 +117,9 @@ export interface SaasMessages {
       creatingBtn: string;
       secretNotice: string;
       deleteBtn: string;
+      confirmDelete: string;
+      errUrlEventsRequired: string;
+      errCreateFailed: string;
       empty: string;
       lastStatus: string;
     };
@@ -127,6 +133,7 @@ export interface SaasMessages {
     audit: {
       title: string;
       subtitle: string;
+      exportCsv: string;
       empty: string;
       colTime: string;
       colActor: string;
@@ -241,6 +248,9 @@ const SAAS_DICT: Record<Locale, SaasMessages> = {
         copyBtn: "Copier",
         copiedBtn: "Copié",
         revokeBtn: "Révoquer",
+        confirmRevoke: "Révoquer définitivement cette clé API ? Les intégrations qui l'utilisent cesseront immédiatement de fonctionner.",
+        errNameRequired: "Veuillez indiquer un nom pour cette clé API.",
+        errCreateFailed: "Impossible de créer la clé API.",
         revokedBadge: "Révoquée",
         activeBadge: "Active",
         empty: "Aucune clé API créée pour cette compagnie.",
@@ -261,6 +271,9 @@ const SAAS_DICT: Record<Locale, SaasMessages> = {
         creatingBtn: "Ajout…",
         secretNotice: "Secret de signature HMAC (affiché une seule fois) :",
         deleteBtn: "Supprimer",
+        confirmDelete: "Supprimer ce webhook ? Votre système ne recevra plus ces notifications.",
+        errUrlEventsRequired: "Renseignez une URL HTTPS valide et au moins un événement.",
+        errCreateFailed: "Impossible de créer le webhook.",
         empty: "Aucun webhook configuré.",
         lastStatus: "Dernier statut HTTP",
       },
@@ -274,6 +287,7 @@ const SAAS_DICT: Record<Locale, SaasMessages> = {
       audit: {
         title: "Journal d'audit immuable",
         subtitle: "Traçabilité complète des soumissions, décisions moteur, revues humaines et effacements CNDP.",
+        exportCsv: "Exporter CSV",
         empty: "Aucun événement d'audit.",
         colTime: "Date",
         colActor: "Acteur",
@@ -387,6 +401,9 @@ const SAAS_DICT: Record<Locale, SaasMessages> = {
         copyBtn: "Copy",
         copiedBtn: "Copied",
         revokeBtn: "Revoke",
+        confirmRevoke: "Permanently revoke this API key? Integrations using it will stop working immediately.",
+        errNameRequired: "Please provide a name for this API key.",
+        errCreateFailed: "Could not create API key.",
         revokedBadge: "Revoked",
         activeBadge: "Active",
         empty: "No API keys created for this insurer.",
@@ -407,6 +424,9 @@ const SAAS_DICT: Record<Locale, SaasMessages> = {
         creatingBtn: "Adding…",
         secretNotice: "HMAC signing secret (shown once):",
         deleteBtn: "Delete",
+        confirmDelete: "Delete this webhook? Your endpoint will stop receiving notifications.",
+        errUrlEventsRequired: "Provide a valid HTTPS URL and select at least one event.",
+        errCreateFailed: "Could not create webhook.",
         empty: "No webhooks configured.",
         lastStatus: "Last HTTP status",
       },
@@ -420,6 +440,7 @@ const SAAS_DICT: Record<Locale, SaasMessages> = {
       audit: {
         title: "Immutable audit trail",
         subtitle: "Complete traceability of submissions, engine decisions, human reviews, and data-subject erasures.",
+        exportCsv: "Export CSV",
         empty: "No audit events yet.",
         colTime: "Timestamp",
         colActor: "Actor",
@@ -533,6 +554,9 @@ const SAAS_DICT: Record<Locale, SaasMessages> = {
         copyBtn: "نسخ",
         copiedBtn: "تم النسخ",
         revokeBtn: "إلغاء",
+        confirmRevoke: "هل تريد إلغاء مفتاح API هذا نهائياً؟ ستتوقف التكاملات المرتبطة به فوراً.",
+        errNameRequired: "يرجى إدخال اسم لمفتاح API.",
+        errCreateFailed: "تعذر إنشاء مفتاح API.",
         revokedBadge: "ملغى",
         activeBadge: "نشط",
         empty: "لا توجد مفاتيح API حالياً.",
@@ -553,6 +577,9 @@ const SAAS_DICT: Record<Locale, SaasMessages> = {
         creatingBtn: "جارٍ الإضافة…",
         secretNotice: "مفتاح التوقيع السري HMAC (يُعرض مرة واحدة):",
         deleteBtn: "حذف",
+        confirmDelete: "هل تريد حذف هذا الـ Webhook؟ سيتوقف إرسال الإشعارات إليه.",
+        errUrlEventsRequired: "أدخل رابط HTTPS صالحاً واختر حدثاً واحداً على الأقل.",
+        errCreateFailed: "تعذر إنشاء الـ Webhook.",
         empty: "لا توجد Webhooks مفعّلة.",
         lastStatus: "آخر حالة HTTP",
       },
@@ -566,6 +593,7 @@ const SAAS_DICT: Record<Locale, SaasMessages> = {
       audit: {
         title: "سجل التدقيق غير القابل للتعديل",
         subtitle: "تتبّع كامل لكل التصريحات، قرارات المحرك، المراجعات البشرية، وطلبات المحو وفق القانون 09-08.",
+        exportCsv: "تصدير CSV",
         empty: "لا توجد أحداث مسجلة.",
         colTime: "التاريخ",
         colActor: "الفاعل",
@@ -679,6 +707,9 @@ const SAAS_DICT: Record<Locale, SaasMessages> = {
         copyBtn: "كوبي",
         copiedBtn: "تْكوپى",
         revokeBtn: "وقّف",
+        confirmRevoke: "بصح باغي توقّف هاد ساروت API؟ أي سيستيم خدام بيه غيوقف ديك الساعة.",
+        errNameRequired: "دخل سمية لهاد ساروت API.",
+        errCreateFailed: "ما قدرناش نصاوبو ساروت API.",
         revokedBadge: "موقوف",
         activeBadge: "خدام",
         empty: "مازال ما كاين تا ساروت API.",
@@ -699,6 +730,9 @@ const SAAS_DICT: Record<Locale, SaasMessages> = {
         creatingBtn: "كيتزاد…",
         secretNotice: "الساروت السري HMAC (كيبان مرة وحدة):",
         deleteBtn: "مسح",
+        confirmDelete: "بصح باغي تمسح هاد الـ Webhook؟ ما غيبقاوش يوصلوك الإشعارات.",
+        errUrlEventsRequired: "دخل رابط HTTPS صحيح وختار حدث واحد على الأقل.",
+        errCreateFailed: "ما قدرناش نزيدو الـ Webhook.",
         empty: "ما كاين تا Webhook.",
         lastStatus: "آخر حالة HTTP",
       },
@@ -712,6 +746,7 @@ const SAAS_DICT: Record<Locale, SaasMessages> = {
       audit: {
         title: "سجل التتبع الكامل (Audit Trail)",
         subtitle: "كل دوسي، قرار، مراجعة بشرية، ولا مسح ديال المعطيات (القانون 09-08) كيبقى مسجّل.",
+        exportCsv: "تيليشارجي CSV",
         empty: "ما كاين تا حدث مسجّل.",
         colTime: "الوقت",
         colActor: "شكون",

@@ -35,7 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* Material Symbols Rounded, subset to the icons the portal uses. */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add,admin_panel_settings,analytics,arrow_back,auto_awesome,bolt,check,check_circle,chevron_right,close,content_copy,dark_mode,delete,description,edit_document,error,expand_more,gavel,gpp_maybe,inbox,info,key,light_mode,link,login,logout,mic,open_in_new,person_search,photo_camera,receipt_long,request_quote,shield,task_alt,timeline,upload_file,verified_user,visibility,visibility_off,webhook,zoom_in&display=block"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add,admin_panel_settings,analytics,arrow_back,auto_awesome,bolt,check,check_circle,chevron_right,close,content_copy,dark_mode,delete,description,download,edit_document,error,expand_more,gavel,gpp_maybe,inbox,info,key,light_mode,link,login,logout,mic,open_in_new,person_search,photo_camera,receipt_long,request_quote,shield,task_alt,timeline,upload_file,verified_user,visibility,visibility_off,webhook,zoom_in&display=block"
         />
       </head>
       <body>{children}</body>
