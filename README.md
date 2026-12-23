@@ -1,6 +1,9 @@
 # Arbitra
 
 [![CI](https://github.com/Nabil-777/arbitra/actions/workflows/ci.yml/badge.svg)](https://github.com/Nabil-777/arbitra/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-FastAPI-3776AB?logo=python&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Material Design 3](https://img.shields.io/badge/Portal-Material%20Design%203-6750A4)](https://m3.material.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-00BABC.svg)](LICENSE)
 
 **Explainable claim decisions for any insurer.** Arbitra turns an auto claim (photos, repair
 estimate, declaration) into a decision draft — *covered / not covered / human review / fraud
